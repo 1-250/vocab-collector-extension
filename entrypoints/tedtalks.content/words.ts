@@ -1,36 +1,34 @@
 export interface WordToken {
-  word: string
-  isWord: boolean
-  index: number
+    word: string;
+    isWord: boolean;
 }
 
 export const wordUtils = {
-  tokenize(text: string): WordToken[] {
-    // Split by word boundaries while preserving punctuation
-    const pattern = /([a-zA-Z]+(?:'[a-zA-Z]+)?)|([^a-zA-Z]+)/g
-    const tokens: WordToken[] = []
-    let match
-    let index = 0
+    tokenize(text: string): WordToken[] {
+        // Split by word boundaries while preserving punctuation
+        const pattern = /([a-zA-Z]+(?:'[a-zA-Z]+)?)|([^a-zA-Z]+)/g;
+        const tokens: WordToken[] = [];
+        let match;
+        let index = 0;
 
-    while ((match = pattern.exec(text)) !== null) {
-      const token = match[0]
-      const isWord = /[a-zA-Z]/.test(token)
-      
-      tokens.push({
-        word: token,
-        isWord,
-        index: index++
-      })
-    }
+        while ((match = pattern.exec(text)) !== null) {
+            const token = match[0];
+            const isWord = /[a-zA-Z]/.test(token);
 
-    return tokens
-  },
+            tokens.push({
+                word: token,
+                isWord,
+            });
+        }
 
-  normalizeWord(word: string): string {
-    return word.toLowerCase().trim()
-  },
+        return tokens;
+    },
 
-  isValidWord(word: string): boolean {
-    return /^[a-zA-Z]{2,}$/.test(word)
-  }
-}
+    normalizeWord(word: string): string {
+        return word.toLowerCase().trim();
+    },
+
+    isValidWord(word: string): boolean {
+        return /^[a-zA-Z]{2,}$/.test(word);
+    },
+};

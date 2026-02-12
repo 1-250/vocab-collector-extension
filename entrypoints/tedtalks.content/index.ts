@@ -17,13 +17,17 @@ export default defineContentScript({
                     const span = document.createElement("span");
                     span.textContent = token.word;
 
-                    span.addEventListener("click", (e) => {
-                        e.preventDefault();
-                        document.dispatchEvent(
-                            new CustomEvent("onTextClick", { detail: token }),
-                        );
-                        console.log("click word: ", token.word);
-                    });
+                    if (token.isWord) {
+                        span.addEventListener("click", (e) => {
+                            e.preventDefault();
+                            document.dispatchEvent(
+                                new CustomEvent("onTextClick", {
+                                    detail: { word: token.word, source: text },
+                                }),
+                            );
+                            console.log("click word: ", token.word);
+                        });
+                    }
 
                     element.appendChild(span);
                 }
