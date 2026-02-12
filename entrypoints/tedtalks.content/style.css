@@ -1,0 +1,46 @@
+html:not([data-darkreader-scheme="dark"]) {
+    span[data-status] {
+        color: white;
+    }
+}
+
+span[data-status] {
+    padding: 0 2px;
+    border-radius: 2px;
+}
+
+span[data-status="new"] {
+    background: #1e3a5fbf;
+}
+span[data-status="new"]:hover {
+    border-color: #2e5f99;
+    border-style: solid;
+}
+
+span[data-status="recognized"] {
+    background: #4a3f0fbf;
+}
+span[data-status="recognized"]:hover {
+    border-color: #8a741a;
+    border-style: solid;
+}
+
+span[data-status="familiar"] {
+    background: #4a3f0f80;
+}
+span[data-status="familiar"]:hover {
+    border-color: #8a741a;
+    border-style: solid;
+}
+
+span[data-status="learned"] {
+    background: #4a3f0f40;
+}
+span[data-status="learned"]:hover {
+    border-color: #8a741a;
+    border-style: solid;
+}
+
+span[data-status="known"] {
+    text-decoration: underline dotted;
+}

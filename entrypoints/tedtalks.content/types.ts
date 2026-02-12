@@ -1,14 +1,19 @@
-export type Status = "new" | "recognized" | "familiar" | "learned" | "known";
+export enum LearningStatus {
+    NEW = "new",
+    RECOGNIZED = "recognized",
+    FAMILIAR = "familiar",
+    LEARNED = "learned",
+    KNOWN = "known",
+}
 
 export interface Vocabulary {
     id: number;
     word: string;
-    status: Status;
+    status: LearningStatus;
     meanings?: string[];
     tags?: string[];
     title: string;
     url: string;
-    notes?: string;
     createdAt: number;
     updatedAt: number;
 }

@@ -2,20 +2,12 @@
 import { reactive } from "vue";
 import CloseIcon from "./CloseIcon.vue";
 import DeleteIcon from "./DeleteIcon.vue";
+import { LearningStatus } from "./types";
 
 const isClosed = ref(false); // default true
 
-// id: number;
-// word: string;
-// status: Status;
-// meanings?: string[];
-// tags?: string[];
-// title: string;
-// url: string;
-// notes?: string;
-// source: string;
-// createdAt: number;
-// updatedAt: number;
+const meaning = ref("");
+const meanings = ref<string[]>([]);
 
 const state = reactive({
     word: "",
@@ -23,10 +15,10 @@ const state = reactive({
 });
 
 onMounted(() => {
-    document.addEventListener("onTextClick", handlerOnTextClick);
+    document.addEventListener("openWidget", listenerHandler);
 });
 
-function handlerOnTextClick(event: Record<string, any>) {
+function listenerHandler(event: Record<string, any>) {
     if (!event.detail) return;
 
     // isClosed.value = false;
@@ -35,7 +27,22 @@ function handlerOnTextClick(event: Record<string, any>) {
     // don't forget open panel on select word
     console.log(event.detail);
     state.word = event.detail.word;
-    state.source = event.detail.source;
+    state.source = event.detail.context;
+}
+
+function onDelete() {}
+
+function onMeaning() {
+    const text = meaning.value.trim();
+    if (!text) return;
+
+    meanings.value.push(text);
+    meaning.value = "";
+}
+
+function onStatus(status: string) {
+    console.log(status);
+    document.dispatchEvent(new CustomEvent("processText"));
 }
 </script>
 
@@ -56,19 +63,37 @@ function handlerOnTextClick(event: Record<string, any>) {
             <section>
                 <h3>Saved Meaning</h3>
                 <textarea
+                    v-model="meaning"
+                    @keyup.enter="onMeaning"
                     rows="1"
-                    placeholder="Type a new meaning here"></textarea>
+                    placeholder="Type a new meaning here" />
+                <p v-for="m in meanings">{{ m }}</p>
             </section>
         </article>
         <footer>
-            <button title="Delete" class="delete">
+            <button title="Delete" class="delete" @click="onDelete">
                 <DeleteIcon />
             </button>
-            <button title="New">✨</button>
-            <button title="Recognized">🤔</button>
-            <button title="Familiar">👍</button>
-            <button title="Learned">💪</button>
-            <button title="Know" class="know active">🌟</button>
+            <button title="New" @click="onStatus(LearningStatus.NEW)">
+                ✨
+            </button>
+            <button
+                title="Recognized"
+                @click="onStatus(LearningStatus.RECOGNIZED)">
+                🤔
+            </button>
+            <button title="Familiar" @click="onStatus(LearningStatus.FAMILIAR)">
+                👍
+            </button>
+            <button title="Learned" @click="onStatus(LearningStatus.LEARNED)">
+                💪
+            </button>
+            <button
+                title="Know"
+                class="know"
+                @click="onStatus(LearningStatus.KNOWN)">
+                🌟
+            </button>
         </footer>
     </div>
 </template>
