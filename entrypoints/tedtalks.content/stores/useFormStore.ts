@@ -1,4 +1,4 @@
-import { ref, reactive } from "vue";
+import { ref, reactive, readonly } from "vue";
 
 interface Form {
     word: string;
@@ -28,5 +28,11 @@ export function useFormStore() {
         isClosed.value = true;
     };
 
-    return { state, isClosed, updateForm, patchForm, clearForm };
+    return {
+        state: readonly(state),
+        isClosed,
+        updateForm,
+        patchForm,
+        clearForm,
+    };
 }

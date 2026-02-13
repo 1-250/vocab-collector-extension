@@ -1,9 +1,31 @@
 import { Vocabulary } from "../types";
 
 const state = reactive<Record<string, Vocabulary>>({});
+let initialized = false;
+let loading = false;
 
 export function useVocabularyStore() {
     const vocabularies = computed(() => Object.values(state));
+
+    // do not forget initial when first time use this
+    const init = async () => {
+        if (initialized || loading) return;
+
+        loading = true;
+
+        try {
+            // const res = await fetch("/api/vocabularies");
+            // const data: Vocabulary[] = await res.json();
+
+            // for (const vocab of data) {
+            //     state[vocab.word] = vocab;
+            // }
+
+            initialized = true;
+        } finally {
+            loading = false;
+        }
+    };
 
     const hasVocabulary = (word: string): boolean => {
         // `!!` convert to true / false
@@ -54,6 +76,7 @@ export function useVocabularyStore() {
     };
 
     return {
+        init,
         vocabularies,
         addVocabulary,
         getVocabulary,

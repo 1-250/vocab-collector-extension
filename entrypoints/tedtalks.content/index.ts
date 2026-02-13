@@ -10,38 +10,19 @@ export default defineContentScript({
     async main() {
         async function processText(elements: NodeListOf<Element>) {
             for (const element of elements) {
-                const text = element.textContent || "";
+                const text = element.textContent.trim() || "";
                 const tokens = wordUtils.tokenize(text);
 
                 element.innerHTML = "";
 
                 for (const token of tokens) {
                     const span = document.createElement("span");
-                    // span.textContent = token.word;
-
                     if (token.isWord) {
-                        // const normalizeWord = wordUtils.normalizeWord(
-                        //     token.word,
-                        // );
-                        // // const wordData = await db.getVocab(normalizeWord);
-                        // // apply word highlight by status
-                        // if (!wordData) {
-                        // span.dataset.status = "new";
-                        // } else {
-                        //     span.dataset.status = wordData.status;
-                        // }
-                        // span.addEventListener("click", (e) => {
-                        //     e.preventDefault();
-                        //     document.dispatchEvent(
-                        //         new CustomEvent("openWidget", {
-                        //             detail: { word: token.word, context: text },
-                        //         }),
-                        //     );
-                        //     console.log("click word: ", token.word);
-                        // });
-
+                        const normalizeWord = wordUtils.normalizeWord(
+                            token.word,
+                        );
                         const component = h(Word, {
-                            word: token.word,
+                            word: normalizeWord,
                             context: text,
                         });
                         render(component, span);
@@ -111,11 +92,6 @@ export default defineContentScript({
 
             document.body.appendChild(mountContainer);
             app.mount(mountContainer);
-
-            document.addEventListener("processText", async () => {
-                console.log("processText");
-                await observeSection();
-            });
         };
     },
 });

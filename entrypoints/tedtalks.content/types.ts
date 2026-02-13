@@ -9,12 +9,12 @@ export enum Status {
 export interface Vocabulary {
     word: string;
     context: string;
-    status: string;
+    status?: string;
     meanings?: string[];
 
     // tags?: string[];
     // title: string;
     // url: string;
-    // createdAt: number;
-    // updatedAt: number;
+    createdAt?: number;
+    updatedAt?: number;
 }

@@ -5,56 +5,18 @@ import DeleteIcon from "./DeleteIcon.vue";
 import { Status } from "./types";
 import { useVocabularyStore } from "./stores/useVocabulariesStore";
 import { useFormStore } from "./stores/useFormStore";
+import { useIndexedDbStore } from "./stores/useIndexedDbStore";
 
 const vocabulariesStore = useVocabularyStore();
 const formStore = useFormStore();
 
-// const { transcriptContainer } = defineProps(["transcriptContainer"]);
+const dbStore = useIndexedDbStore();
 
-// onBeforeMount(() => {
-//     const section = transcriptContainer;
-//     const config = { childList: true, subtree: true };
-//     const observer = new MutationObserver(async (_, observe) => {
-//         const existing = section.querySelectorAll("div[role='button'] > span");
-
-//         if (existing && existing.length > 0) {
-//             console.log("ffff", existing);
-//             //     // ลบ observe ก่อนป้องกัน loop observe
-//             //     observe.disconnect();
-//             //     textContainers = existing;
-//             //     // processText(textContainers);
-//             //     observe.observe(section, config);
-//         }
-//     });
-
-//     observer.observe(section, config);
-// });
-
-// onMounted(() => {});
+onBeforeMount(async () => {
+    await dbStore.init();
+});
 
 const meaning = ref("");
-// const meanings = ref<string[]>([]);
-
-// const state = reactive({
-//     word: "",
-//     source: "",
-// });
-
-// onMounted(() => {
-//     document.addEventListener("openWidget", listenerHandler);
-// });
-
-// function listenerHandler(event: Record<string, any>) {
-//     if (!event.detail) return;
-
-//     // isClosed.value = false;
-
-//     const id = crypto.randomUUID();
-//     // don't forget open panel on select word
-//     console.log(event.detail);
-//     state.word = event.detail.word;
-//     state.source = event.detail.context;
-// }
 
 function onMeaning() {
     const text = meaning.value.trim();
@@ -105,10 +67,7 @@ function onStatus(status: string) {
     }
 
     formStore.patchForm({ status });
-    // document.dispatchEvent(new CustomEvent("processText"));
 }
-
-const status = computed(() => formStore.state.word + Math.random());
 </script>
 
 <template>
@@ -153,7 +112,6 @@ const status = computed(() => formStore.state.word + Math.random());
                 🌟
             </button>
         </footer>
-        <p>{{ status }}</p>
         <pre>
             {{ vocabulariesStore.vocabularies }}
         </pre>
