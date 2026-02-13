@@ -1,7 +1,12 @@
 <script setup lang="ts">
-const { data } = defineProps(["data"]);
+import { useFormStore } from "./stores/useFormStore";
+const { word, context } = defineProps(["word", "context"]);
+
+const useForm = useFormStore();
 </script>
 
 <template>
-    <span>{{ data }}</span>
+    <span @click="useForm.updateForm({ word, context })">
+        {{ word }}
+    </span>
 </template>

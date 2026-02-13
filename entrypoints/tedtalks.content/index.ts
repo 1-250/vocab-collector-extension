@@ -1,5 +1,6 @@
-import { createApp } from "vue";
+import { createApp, render, h } from "vue";
 import App from "./App.vue";
+import Word from "./Word.vue";
 import { wordUtils } from "./words";
 import { getDocument } from "./watcher";
 import "./style.css";
@@ -16,32 +17,37 @@ export default defineContentScript({
 
                 for (const token of tokens) {
                     const span = document.createElement("span");
-                    span.textContent = token.word;
+                    // span.textContent = token.word;
 
                     if (token.isWord) {
                         // const normalizeWord = wordUtils.normalizeWord(
                         //     token.word,
                         // );
                         // // const wordData = await db.getVocab(normalizeWord);
-
                         // // apply word highlight by status
                         // if (!wordData) {
-                        span.dataset.status = "new";
+                        // span.dataset.status = "new";
                         // } else {
                         //     span.dataset.status = wordData.status;
                         // }
+                        // span.addEventListener("click", (e) => {
+                        //     e.preventDefault();
+                        //     document.dispatchEvent(
+                        //         new CustomEvent("openWidget", {
+                        //             detail: { word: token.word, context: text },
+                        //         }),
+                        //     );
+                        //     console.log("click word: ", token.word);
+                        // });
 
-                        span.addEventListener("click", (e) => {
-                            e.preventDefault();
-                            document.dispatchEvent(
-                                new CustomEvent("openWidget", {
-                                    detail: { word: token.word, context: text },
-                                }),
-                            );
-                            console.log("click word: ", token.word);
+                        const component = h(Word, {
+                            word: token.word,
+                            context: text,
                         });
+                        render(component, span);
+                    } else {
+                        span.textContent = token.word;
                     }
-
                     element.appendChild(span);
                 }
             }

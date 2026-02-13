@@ -4,8 +4,10 @@ import CloseIcon from "./CloseIcon.vue";
 import DeleteIcon from "./DeleteIcon.vue";
 import { LearningStatus } from "./types";
 import { useVocabularyStore } from "./stores/useVocabulariesStore";
+import { useFormStore } from "./stores/useFormStore";
 
 const vocabulariesStore = useVocabularyStore();
+const formStore = useFormStore();
 
 // const { transcriptContainer } = defineProps(["transcriptContainer"]);
 
@@ -30,8 +32,6 @@ const vocabulariesStore = useVocabularyStore();
 
 // onMounted(() => {});
 
-const isClosed = ref(false); // default true
-
 const meaning = ref("");
 const meanings = ref<string[]>([]);
 
@@ -40,21 +40,21 @@ const state = reactive({
     source: "",
 });
 
-onMounted(() => {
-    document.addEventListener("openWidget", listenerHandler);
-});
+// onMounted(() => {
+//     document.addEventListener("openWidget", listenerHandler);
+// });
 
-function listenerHandler(event: Record<string, any>) {
-    if (!event.detail) return;
+// function listenerHandler(event: Record<string, any>) {
+//     if (!event.detail) return;
 
-    // isClosed.value = false;
+//     // isClosed.value = false;
 
-    const id = crypto.randomUUID();
-    // don't forget open panel on select word
-    console.log(event.detail);
-    state.word = event.detail.word;
-    state.source = event.detail.context;
-}
+//     const id = crypto.randomUUID();
+//     // don't forget open panel on select word
+//     console.log(event.detail);
+//     state.word = event.detail.word;
+//     state.source = event.detail.context;
+// }
 
 function onDelete() {}
 
@@ -62,21 +62,27 @@ function onMeaning() {
     const text = meaning.value.trim();
     if (!text) return;
 
-    meanings.value.push(text);
+    let meanings = [];
 
     // update in memory
-    if (vocabulariesStore.hasVocabulary(state.word)) {
-        const item = vocabulariesStore.getVocabulary(state.word);
-        const meanings = [...(item?.meanings as string[]), text];
-        vocabulariesStore.patchVocabulary(state.word, { meanings });
+    const word = formStore.state.word;
+    if (vocabulariesStore.hasVocabulary(word)) {
+        const item = vocabulariesStore.getVocabulary(word);
+        meanings = [...(item?.meanings as string[]), text];
+        vocabulariesStore.patchVocabulary(word, { meanings });
+        console.log("found word");
     } else {
+        meanings = [text];
         vocabulariesStore.addVocabulary({
-            word: state.word,
-            context: state.source,
+            word: word,
+            context: formStore.state.context,
             status: "new",
-            meanings: [text],
+            meanings,
         });
+        console.log("not found word");
     }
+
+    formStore.patchForm({ meanings });
 
     meaning.value = "";
 }
@@ -88,15 +94,15 @@ function onStatus(status: string) {
 </script>
 
 <template>
-    <div class="widget" :class="{ closed: isClosed }">
+    <div class="widget" :class="{ closed: formStore.isClosed.value }">
         <header>
             <div>
-                <h1>{{ state.word }}</h1>
+                <h1>{{ formStore.state.word }}</h1>
                 <span>
-                    <i>{{ state.source }}</i>
+                    <i>{{ formStore.state.context }}</i>
                 </span>
             </div>
-            <button class="close" @click="isClosed = !isClosed">
+            <button class="close" @click="formStore.clearForm">
                 <CloseIcon />
             </button>
         </header>
@@ -108,7 +114,7 @@ function onStatus(status: string) {
                     @keyup.enter="onMeaning"
                     rows="1"
                     placeholder="Type a new meaning here" />
-                <p v-for="m in meanings">{{ m }}</p>
+                <p v-for="m in formStore.state.meanings">{{ m }}</p>
             </section>
         </article>
         <footer>
