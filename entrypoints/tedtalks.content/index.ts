@@ -6,8 +6,8 @@ import "./style.css";
 
 export default defineContentScript({
     matches: ["https://www.ted.com/talks/*"],
-    main() {
-        function processText(elements: NodeListOf<Element>) {
+    async main() {
+        async function processText(elements: NodeListOf<Element>) {
             for (const element of elements) {
                 const text = element.textContent || "";
                 const tokens = wordUtils.tokenize(text);
@@ -19,14 +19,16 @@ export default defineContentScript({
                     span.textContent = token.word;
 
                     if (token.isWord) {
-                        const normalizeWord = wordUtils.normalizeWord(
-                            token.word,
-                        );
-                        // const wordData = db.get(normalizeWord);
+                        // const normalizeWord = wordUtils.normalizeWord(
+                        //     token.word,
+                        // );
+                        // // const wordData = await db.getVocab(normalizeWord);
 
-                        // apply word highlight by status
+                        // // apply word highlight by status
                         // if (!wordData) {
                         span.dataset.status = "new";
+                        // } else {
+                        //     span.dataset.status = wordData.status;
                         // }
 
                         span.addEventListener("click", (e) => {
@@ -60,7 +62,7 @@ export default defineContentScript({
             );
             const config = { childList: true, subtree: true };
 
-            observer = new MutationObserver((_, observe) => {
+            observer = new MutationObserver(async (_, observe) => {
                 const existing = section.querySelectorAll(
                     "div[role='button'] > span",
                 );
@@ -85,6 +87,16 @@ export default defineContentScript({
         document.onreadystatechange = async () => {
             if (document.readyState === "complete") {
                 await observeSection();
+
+                // const section = await getDocument(
+                //     "aside section.lg\\:h-auto > div.w-full",
+                // );
+
+                // const mountContainer = document.createElement("div");
+                // const app = createApp(App, { transcriptContainer: section });
+
+                // document.body.appendChild(mountContainer);
+                // app.mount(mountContainer);
             }
 
             // สร้าง vue ไว้รอ

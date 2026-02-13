@@ -3,6 +3,32 @@ import { reactive } from "vue";
 import CloseIcon from "./CloseIcon.vue";
 import DeleteIcon from "./DeleteIcon.vue";
 import { LearningStatus } from "./types";
+import { useVocabularyStore } from "./stores/useVocabulariesStore";
+
+const vocabulariesStore = useVocabularyStore();
+
+// const { transcriptContainer } = defineProps(["transcriptContainer"]);
+
+// onBeforeMount(() => {
+//     const section = transcriptContainer;
+//     const config = { childList: true, subtree: true };
+//     const observer = new MutationObserver(async (_, observe) => {
+//         const existing = section.querySelectorAll("div[role='button'] > span");
+
+//         if (existing && existing.length > 0) {
+//             console.log("ffff", existing);
+//             //     // ลบ observe ก่อนป้องกัน loop observe
+//             //     observe.disconnect();
+//             //     textContainers = existing;
+//             //     // processText(textContainers);
+//             //     observe.observe(section, config);
+//         }
+//     });
+
+//     observer.observe(section, config);
+// });
+
+// onMounted(() => {});
 
 const isClosed = ref(false); // default true
 
@@ -37,6 +63,21 @@ function onMeaning() {
     if (!text) return;
 
     meanings.value.push(text);
+
+    // update in memory
+    if (vocabulariesStore.hasVocabulary(state.word)) {
+        const item = vocabulariesStore.getVocabulary(state.word);
+        const meanings = [...(item?.meanings as string[]), text];
+        vocabulariesStore.patchVocabulary(state.word, { meanings });
+    } else {
+        vocabulariesStore.addVocabulary({
+            word: state.word,
+            context: state.source,
+            status: "new",
+            meanings: [text],
+        });
+    }
+
     meaning.value = "";
 }
 
@@ -95,6 +136,9 @@ function onStatus(status: string) {
                 🌟
             </button>
         </footer>
+        <pre>
+            {{ vocabulariesStore.vocabularies }}
+        </pre>
     </div>
 </template>
 
@@ -118,6 +162,8 @@ function onStatus(status: string) {
 
 i {
     font-style: italic;
+    font-size: 0.85rem;
+    color: #666666;
 }
 
 header {
@@ -125,7 +171,13 @@ header {
     justify-content: space-between;
     align-items: first baseline;
     border-bottom: 1px solid #333333;
-    padding: 0.75rem 20px 1px;
+    padding: 0.75rem 20px 3px;
+}
+
+header h1 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: 0.3px;
 }
 
 button {
