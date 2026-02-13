@@ -1,9 +1,4 @@
-interface Vocabulary {
-    word: string;
-    context: string;
-    status: string;
-    meanings?: string[];
-}
+import { Vocabulary } from "../types";
 
 const state = reactive<Record<string, Vocabulary>>({});
 
@@ -53,6 +48,11 @@ export function useVocabularyStore() {
         delete state[word];
     };
 
+    const getStatusByVocabulary = (word: string) => {
+        if (!state[word]) return null;
+        return state[word].status;
+    };
+
     return {
         vocabularies,
         addVocabulary,
@@ -62,5 +62,6 @@ export function useVocabularyStore() {
         upsertVocabulary,
         removeVocabulary,
         hasVocabulary,
+        getStatusByVocabulary,
     };
 }

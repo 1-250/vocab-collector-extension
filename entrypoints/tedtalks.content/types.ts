@@ -1,4 +1,4 @@
-export enum LearningStatus {
+export enum Status {
     NEW = "new",
     RECOGNIZED = "recognized",
     FAMILIAR = "familiar",
@@ -7,13 +7,14 @@ export enum LearningStatus {
 }
 
 export interface Vocabulary {
-    id: number;
     word: string;
-    status: LearningStatus;
+    context: string;
+    status: string;
     meanings?: string[];
-    tags?: string[];
-    title: string;
-    url: string;
-    createdAt: number;
-    updatedAt: number;
+
+    // tags?: string[];
+    // title: string;
+    // url: string;
+    // createdAt: number;
+    // updatedAt: number;
 }

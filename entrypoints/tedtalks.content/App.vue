@@ -2,7 +2,7 @@
 import { reactive } from "vue";
 import CloseIcon from "./CloseIcon.vue";
 import DeleteIcon from "./DeleteIcon.vue";
-import { LearningStatus } from "./types";
+import { Status } from "./types";
 import { useVocabularyStore } from "./stores/useVocabulariesStore";
 import { useFormStore } from "./stores/useFormStore";
 
@@ -33,12 +33,12 @@ const formStore = useFormStore();
 // onMounted(() => {});
 
 const meaning = ref("");
-const meanings = ref<string[]>([]);
+// const meanings = ref<string[]>([]);
 
-const state = reactive({
-    word: "",
-    source: "",
-});
+// const state = reactive({
+//     word: "",
+//     source: "",
+// });
 
 // onMounted(() => {
 //     document.addEventListener("openWidget", listenerHandler);
@@ -56,8 +56,6 @@ const state = reactive({
 //     state.source = event.detail.context;
 // }
 
-function onDelete() {}
-
 function onMeaning() {
     const text = meaning.value.trim();
     if (!text) return;
@@ -70,16 +68,14 @@ function onMeaning() {
         const item = vocabulariesStore.getVocabulary(word);
         meanings = [...(item?.meanings as string[]), text];
         vocabulariesStore.patchVocabulary(word, { meanings });
-        console.log("found word");
     } else {
         meanings = [text];
         vocabulariesStore.addVocabulary({
             word: word,
             context: formStore.state.context,
-            status: "new",
+            status: "",
             meanings,
         });
-        console.log("not found word");
     }
 
     formStore.patchForm({ meanings });
@@ -87,10 +83,32 @@ function onMeaning() {
     meaning.value = "";
 }
 
-function onStatus(status: string) {
-    console.log(status);
-    document.dispatchEvent(new CustomEvent("processText"));
+function onDelete() {
+    const word = formStore.state.word;
+    if (vocabulariesStore.hasVocabulary(word)) {
+        vocabulariesStore.removeVocabulary(word);
+        formStore.clearForm();
+    }
 }
+
+function onStatus(status: string) {
+    const word = formStore.state.word;
+    if (vocabulariesStore.hasVocabulary(word)) {
+        vocabulariesStore.patchVocabulary(word, { status });
+    } else {
+        vocabulariesStore.addVocabulary({
+            word: word,
+            context: formStore.state.context,
+            status: status,
+            meanings: [],
+        });
+    }
+
+    formStore.patchForm({ status });
+    // document.dispatchEvent(new CustomEvent("processText"));
+}
+
+const status = computed(() => formStore.state.word + Math.random());
 </script>
 
 <template>
@@ -99,7 +117,7 @@ function onStatus(status: string) {
             <div>
                 <h1>{{ formStore.state.word }}</h1>
                 <span>
-                    <i>{{ formStore.state.context }}</i>
+                    <i>“{{ formStore.state.context }}”</i>
                 </span>
             </div>
             <button class="close" @click="formStore.clearForm">
@@ -121,27 +139,21 @@ function onStatus(status: string) {
             <button title="Delete" class="delete" @click="onDelete">
                 <DeleteIcon />
             </button>
-            <button title="New" @click="onStatus(LearningStatus.NEW)">
-                ✨
-            </button>
-            <button
-                title="Recognized"
-                @click="onStatus(LearningStatus.RECOGNIZED)">
+            <button title="New" @click="onStatus(Status.NEW)">✨</button>
+            <button title="Recognized" @click="onStatus(Status.RECOGNIZED)">
                 🤔
             </button>
-            <button title="Familiar" @click="onStatus(LearningStatus.FAMILIAR)">
+            <button title="Familiar" @click="onStatus(Status.FAMILIAR)">
                 👍
             </button>
-            <button title="Learned" @click="onStatus(LearningStatus.LEARNED)">
+            <button title="Learned" @click="onStatus(Status.LEARNED)">
                 💪
             </button>
-            <button
-                title="Know"
-                class="know"
-                @click="onStatus(LearningStatus.KNOWN)">
+            <button title="Know" class="know" @click="onStatus(Status.KNOWN)">
                 🌟
             </button>
         </footer>
+        <p>{{ status }}</p>
         <pre>
             {{ vocabulariesStore.vocabularies }}
         </pre>
@@ -266,10 +278,12 @@ footer .delete:hover {
     border-color: #882222;
 }
 
+/*
 footer .know.active {
     color: green;
     border-color: #2a6a4a;
 }
+*/
 
 footer .know:hover {
     color: #4ade80;
