@@ -3,11 +3,11 @@ import App from "./App.vue";
 import Word from "./Word.vue";
 import { wordUtils } from "./words";
 import { getDocument } from "./watcher";
-import "./style.css";
+import { useVocabularyStore } from "./stores/useVocabulariesStore";
 
 export default defineContentScript({
     matches: ["https://www.ted.com/talks/*"],
-    async main() {
+    main() {
         async function processText(elements: NodeListOf<Element>) {
             for (const element of elements) {
                 const text = element.textContent.trim() || "";
@@ -18,11 +18,8 @@ export default defineContentScript({
                 for (const token of tokens) {
                     const span = document.createElement("span");
                     if (token.isWord) {
-                        const normalizeWord = wordUtils.normalizeWord(
-                            token.word,
-                        );
                         const component = h(Word, {
-                            word: normalizeWord,
+                            word: token.word,
                             context: text,
                         });
                         render(component, span);
@@ -71,27 +68,32 @@ export default defineContentScript({
             observer.observe(section, config);
         }
 
-        document.onreadystatechange = async () => {
-            if (document.readyState === "complete") {
-                await observeSection();
+        const vocabulariesStore = useVocabularyStore();
+        const mountContainer = document.createElement("div");
+        const app = createApp(App);
 
-                // const section = await getDocument(
-                //     "aside section.lg\\:h-auto > div.w-full",
-                // );
+        document.body.appendChild(mountContainer);
+        app.mount(mountContainer);
 
-                // const mountContainer = document.createElement("div");
-                // const app = createApp(App, { transcriptContainer: section });
+        vocabulariesStore.init().then(async () => {
+            await observeSection();
+        });
 
-                // document.body.appendChild(mountContainer);
-                // app.mount(mountContainer);
-            }
+        // document.onreadystatechange = async () => {
+        //     if (document.readyState === "complete") {
+        //         await observeSection();
+        //         console.log("start observer");
 
-            // สร้าง vue ไว้รอ
-            const mountContainer = document.createElement("div");
-            const app = createApp(App);
+        //         // const section = await getDocument(
+        //         //     "aside section.lg\\:h-auto > div.w-full",
+        //         // );
 
-            document.body.appendChild(mountContainer);
-            app.mount(mountContainer);
-        };
+        //         // const mountContainer = document.createElement("div");
+        //         // const app = createApp(App, { transcriptContainer: section });
+
+        //         // document.body.appendChild(mountContainer);
+        //         // app.mount(mountContainer);
+        //     }
+        // };
     },
 });

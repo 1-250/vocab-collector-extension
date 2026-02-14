@@ -1,90 +1,89 @@
+import { shallowReactive, readonly } from "vue";
+import { DBSchema, openDB } from "idb";
 import { Vocabulary } from "../types";
 
-const state = reactive<Record<string, Vocabulary>>({});
-let initialized = false;
-let loading = false;
+const dbName = "VocabulariesDatabase";
+const storeName = "vocabularies";
+
+interface MySchema extends DBSchema {
+    [storeName]: {
+        key: string;
+        value: Vocabulary;
+    };
+}
+
+// will await when use it
+const dbPromise = openDB<MySchema>(dbName, 1, {
+    upgrade: (_db) => {
+        if (!_db.objectStoreNames.contains(storeName)) {
+            _db.createObjectStore(storeName, { keyPath: "word" });
+        }
+    },
+});
+
+const state = shallowReactive<Record<string, Vocabulary>>({});
 
 export function useVocabularyStore() {
-    const vocabularies = computed(() => Object.values(state));
-
-    // do not forget initial when first time use this
+    // เก็บ lowercase
     const init = async () => {
-        if (initialized || loading) return;
+        const db = await dbPromise;
+        const all = await db.getAll(storeName);
 
-        loading = true;
-
-        try {
-            // const res = await fetch("/api/vocabularies");
-            // const data: Vocabulary[] = await res.json();
-
-            // for (const vocab of data) {
-            //     state[vocab.word] = vocab;
-            // }
-
-            initialized = true;
-        } finally {
-            loading = false;
-        }
+        all.forEach((v) => {
+            state[v.word] = v;
+        });
     };
 
-    const hasVocabulary = (word: string): boolean => {
-        // `!!` convert to true / false
-        return !!state[word];
-    };
+    const create = async (vocabulary: Vocabulary) => {
+        const db = await dbPromise;
+        await db.put(storeName, vocabulary);
 
-    const addVocabulary = (vocabulary: Vocabulary) => {
-        if (!vocabulary.word && !vocabulary.context) return;
+        vocabulary.createdAt = Date.now();
+        vocabulary.updatedAt = Date.now();
         state[vocabulary.word] = vocabulary;
     };
 
-    const getVocabulary = (word: string) => {
-        if (!word) return;
-        return state[word];
+    const update = async (word: string, vocabulary: Partial<Vocabulary>) => {
+        const db = await dbPromise;
+        const existing = await db.get(storeName, word);
+        if (!existing) return;
+
+        vocabulary.updatedAt = Date.now();
+        const updated = { ...existing, ...vocabulary };
+        await db.put(storeName, updated);
+
+        state[word] = updated;
     };
 
-    const updateVocabulary = (word: string, vocabulary: Vocabulary) => {
-        if (!state[word]) return;
-        state[word] = vocabulary;
-    };
+    const destroy = async (word: string) => {
+        const db = await dbPromise;
+        const existing = await db.get(storeName, word);
+        if (!existing) return;
 
-    const patchVocabulary = (word: string, vocabulary: Partial<Vocabulary>) => {
-        if (!state[word]) return;
-        state[word] = {
-            ...state[word],
-            ...vocabulary,
-        };
-    };
+        await db.delete(storeName, word);
 
-    // if exist will update it, if not will create it
-    const upsertVocabulary = (vocabulary: Vocabulary) => {
-        if (!vocabulary.word && !vocabulary.context) return;
-        const word = vocabulary.word;
-        state[word] = {
-            ...state[word],
-            ...vocabulary,
-        };
-    };
-
-    const removeVocabulary = (word: string) => {
-        if (!state[word]) return;
         delete state[word];
     };
 
-    const getStatusByVocabulary = (word: string) => {
-        if (!state[word]) return null;
+    const getByWord = (word: string) => {
+        const existing = state[word];
+        if (!existing) return;
+        return state[word];
+    };
+
+    const getStatusByWord = (word: string) => {
+        const existing = state[word];
+        if (!existing) return;
         return state[word].status;
     };
 
     return {
+        state: readonly(state),
         init,
-        vocabularies,
-        addVocabulary,
-        getVocabulary,
-        updateVocabulary,
-        patchVocabulary,
-        upsertVocabulary,
-        removeVocabulary,
-        hasVocabulary,
-        getStatusByVocabulary,
+        create,
+        update,
+        destroy,
+        getByWord,
+        getStatusByWord,
     };
 }

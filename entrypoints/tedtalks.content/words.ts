@@ -9,16 +9,12 @@ export const wordUtils = {
         const pattern = /([a-zA-Z]+(?:'[a-zA-Z]+)?)|([^a-zA-Z]+)/g;
         const tokens: WordToken[] = [];
         let match;
-        let index = 0;
 
         while ((match = pattern.exec(text)) !== null) {
             const token = match[0];
             const isWord = /[a-zA-Z]/.test(token);
 
-            tokens.push({
-                word: token,
-                isWord,
-            });
+            tokens.push({ word: token, isWord });
         }
 
         return tokens;

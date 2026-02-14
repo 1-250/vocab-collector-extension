@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useFormStore } from "./stores/useFormStore";
 import { useVocabularyStore } from "./stores/useVocabulariesStore";
+import { wordUtils } from "./words";
 
 const { word, context } = defineProps(["word", "context"]);
 
@@ -8,17 +9,34 @@ const vocabulariesStore = useVocabularyStore();
 const formStore = useFormStore();
 
 const statusClass = computed(() => {
-    const status = vocabulariesStore.getStatusByVocabulary(word);
+    const status = vocabulariesStore.getStatusByWord(
+        wordUtils.normalizeWord(word),
+    );
     if (status) {
         return { [status]: true };
     }
 
     return {};
 });
+
+function onClick() {
+    const normalizeWord = wordUtils.normalizeWord(word);
+    const wordData = vocabulariesStore.getByWord(normalizeWord);
+
+    let data = { word: normalizeWord, context };
+    if (wordData) {
+        data = {
+            ...data,
+            ...wordData,
+        };
+    }
+
+    formStore.updateForm(data);
+}
 </script>
 
 <template>
-    <span @click="formStore.updateForm({ word, context })" :class="statusClass">
+    <span @click="onClick" :class="statusClass">
         {{ word }}
     </span>
 </template>

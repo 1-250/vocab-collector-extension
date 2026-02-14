@@ -14,8 +14,8 @@ export function useFormStore() {
     const updateForm = (form: Form) => {
         state.word = form.word;
         state.context = form.context;
-        state.status = "";
-        state.meanings = [];
+        state.status = form.status;
+        state.meanings = form.meanings;
         isClosed.value = false;
     };
 
