@@ -4,10 +4,16 @@ import Word from "./Word.vue";
 import { wordUtils } from "./words";
 import { getDocument } from "./watcher";
 import { useVocabularyStore } from "./stores/useVocabulariesStore";
+import { init } from "./test";
 
 export default defineContentScript({
     matches: ["https://www.ted.com/talks/*"],
     main() {
+        init();
+
+        return;
+
+        // ประโยค
         async function processText(elements: NodeListOf<Element>) {
             for (const element of elements) {
                 const text = element.textContent.trim() || "";
