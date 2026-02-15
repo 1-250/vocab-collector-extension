@@ -1,41 +1,132 @@
-const caches = new WeakMap<Element, { tokens: any[]; text: string }>();
+import { Fragment, render, h } from "vue";
+import { wordUtils } from "./words";
+import { waitForElement } from "./waitForElement";
+import Word from "./Word.vue";
 
-function createObserver(viewport: Element) {
-    return new IntersectionObserver((entities) => {
-        for (const entity of entities) {
+let intersectionObserver: IntersectionObserver | null = null;
+let mutationObserver: MutationObserver | null = null;
+
+const paragraphsCache = new WeakMap<
+    Element,
+    { children: NodeListOf<Element>; processed: boolean }
+>();
+
+function onParagraphVisible(element: HTMLElement) {
+    const existing = paragraphsCache.get(element);
+    if (!existing || existing.processed) return;
+
+    const sentencesContainer = existing.children;
+    for (const sentence of sentencesContainer) {
+        const text = sentence.textContent || "";
+        const tokens = wordUtils.tokenize(text);
+
+        sentence.innerHTML = "";
+
+        const vNode = h(
+            Fragment,
+            tokens.map((e) => {
+                if (e.isWord) {
+                    return h(Word, {
+                        word: e.word.trim(),
+                        context: text.trim(),
+                    });
+                } else {
+                    return e.word;
+                }
+            }),
+        );
+
+        render(vNode, sentence);
+    }
+
+    existing.processed = true;
+}
+
+function onParagraphHidden(element: HTMLElement) {
+    const existing = paragraphsCache.get(element);
+    if (!existing || !existing.processed) return;
+
+    const sentencesContainer = existing.children;
+    for (const sentence of sentencesContainer) {
+        const parent = sentence.parentElement;
+        const text = parent?.ariaLabel;
+        render(null, sentence);
+        sentence.textContent = text as string;
+    }
+
+    existing.processed = false;
+}
+
+function intersectionObserverHandler(entries: IntersectionObserverEntry[]) {
+    for (const entry of entries) {
+        const sentence = entry.target as HTMLElement;
+
+        if (entry.isIntersecting) {
+            onParagraphVisible(sentence);
+        } else {
+            onParagraphHidden(sentence);
         }
+    }
+}
+
+function createIntersectionObserver() {
+    if (intersectionObserver) {
+        intersectionObserver.disconnect();
+    }
+
+    return new IntersectionObserver(intersectionObserverHandler, {
+        root: null,
+        rootMargin: "150px 0px",
+        threshold: 0,
     });
 }
 
-function handlerIntersection() {}
+function processText(paragraphsContainer: NodeListOf<Element>) {
+    intersectionObserver = createIntersectionObserver();
 
-export function lazyComponentRenderer(viewport: Element) {
-    console.log("asdunnrr");
-    // const config = { childList: true, subtree: true };
+    for (const paragraph of paragraphsContainer) {
+        const sentencesContainer = paragraph.querySelectorAll(
+            ".inline > .text-textPrimary-onLight",
+        );
+
+        paragraphsCache.set(paragraph, {
+            children: sentencesContainer,
+            processed: false,
+        });
+
+        intersectionObserver.observe(paragraph);
+    }
+}
+
+export async function lazyComponentRenderer() {
+    let selector = "aside.w-full section.lg\\:h-auto > div.w-full";
+    const viewport = (await waitForElement(selector)) as Element;
+
+    // ถ้า transcript เปิดอยู่ให้ลอง setup
+    selector = ".mb-6.w-full > .mb-5 + .w-full > .text-textPrimary-onLight";
+    try {
+        const paragraphsContainer = (await waitForElement(selector, {
+            multiple: true,
+            root: viewport as Element,
+        })) as NodeListOf<Element>;
+
+        processText(paragraphsContainer);
+    } catch (error) {
+        console.info(error);
+    }
+
+    if (mutationObserver) {
+        mutationObserver.disconnect();
+    }
+
     const config = { childList: true };
-    const observer = new MutationObserver((entries) => {
+    mutationObserver = new MutationObserver((entries) => {
         const entity = entries.shift();
-
-        console.log("change it!!!");
 
         if ((entity?.addedNodes as NodeListOf<Element>).length > 0) {
             console.log("node add");
-            // console.log(viewport.querySelectorAll("button"));
-            // element ที่ครอบกลุ่ม text ทั้งหมดอิงจาก timestamp
-            // paragraphs
-            const paragraphsContainer = viewport.querySelectorAll(
-                ".mb-6.w-full > .mb-5 + .w-full > .text-textPrimary-onLight",
-            );
-
-            console.log(paragraphsContainer);
-
-            // for (const container of paragraphsContainer) {
-            //     // elements ของ text แยกเป็นแต่ละประโยค
-            //     // sentences
-            //     const sentencesContainer = container.querySelectorAll(
-            //         ".inline > .text-textPrimary-onLight",
-            //     );
-            // }
+            const paragraphsContainer = viewport.querySelectorAll(selector);
+            processText(paragraphsContainer);
         }
 
         if ((entity?.removedNodes as NodeListOf<Element>).length > 0) {
@@ -43,5 +134,5 @@ export function lazyComponentRenderer(viewport: Element) {
         }
     });
 
-    observer.observe(viewport, config);
+    mutationObserver.observe(viewport, config);
 }
