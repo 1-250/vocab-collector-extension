@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { useFormStore } from "../entrypoints/tedtalks.content/stores/useFormStore";
-import { useVocabularyStore } from "../entrypoints/tedtalks.content/stores/useVocabulariesStore";
+import { useFormStore } from "../stores/useFormStore";
+import { useVocabularyStore } from "../stores/useVocabulariesStore";
 import { wordUtils } from "../utils/words";
 
 const { word, context } = defineProps(["word", "context"]);

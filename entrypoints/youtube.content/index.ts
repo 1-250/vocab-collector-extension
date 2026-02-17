@@ -2,7 +2,7 @@ import { ContentScriptContext } from "wxt/utils/content-script-context";
 import { MatchPattern } from "wxt/utils/match-patterns";
 import { waitForElement } from "../../utils/waitForElement";
 import { createApp } from "vue";
-import { useVocabularyStore } from "../tedtalks.content/stores/useVocabulariesStore";
+import { useVocabularyStore } from "../../stores/useVocabulariesStore";
 import App from "@/components/App.vue";
 import { mountTranscript } from "./mountTranscript";
 
@@ -70,8 +70,6 @@ async function findLastPanelTranscript(): Promise<HTMLElement> {
         const o = getOrder(e);
         return o < a ? o : a;
     }, 0);
-
-    console.log("Panel min order: ", minOrder);
 
     let element = elements.find((e) => getOrder(e) === minOrder);
 

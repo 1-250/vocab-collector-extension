@@ -93,8 +93,6 @@ export async function mountTranscript(panelElement: HTMLElement) {
 
             intersectionObserver.observe(sentence);
         }
-
-        console.log(sentencesElement);
     } catch (error) {
         console.info(error);
     }

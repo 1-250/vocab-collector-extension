@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import CloseIcon from "./CloseIcon.vue";
 import DeleteIcon from "./DeleteIcon.vue";
-import { Status } from "../entrypoints/tedtalks.content/types";
-import { useFormStore } from "../entrypoints/tedtalks.content/stores/useFormStore";
-import { useVocabularyStore } from "../entrypoints/tedtalks.content/stores/useVocabulariesStore";
+import { Status } from "../types";
+import { useFormStore } from "../stores/useFormStore";
+import { useVocabularyStore } from "../stores/useVocabulariesStore";
 
 const formStore = useFormStore();
 const vocabulariesStore = useVocabularyStore();

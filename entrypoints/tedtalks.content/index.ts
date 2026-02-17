@@ -1,6 +1,6 @@
 import { createApp } from "vue";
 import App from "@/components/App.vue";
-import { useVocabularyStore } from "./stores/useVocabulariesStore";
+import { useVocabularyStore } from "../../stores/useVocabulariesStore";
 import { lazyComponentRenderer } from "./lazyComponentRenderer";
 
 export default defineContentScript({
