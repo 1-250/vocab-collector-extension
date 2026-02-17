@@ -1,11 +1,31 @@
 import { browser } from "wxt/browser";
 import { dbPromise, storeName } from "./db";
+import commonWords from "../../utils/mostCommonWords";
 
 export default defineBackground(() => {
     browser.runtime.onMessage.addListener((message, _, sendResponse) => {
         console.log("onmessage ", message);
         handlerMessage(message).then(sendResponse);
         return true; // keep async
+    });
+
+    browser.runtime.onInstalled.addListener(async ({ reason }) => {
+        if (reason === "install") {
+            const db = await dbPromise;
+
+            for (const word of commonWords) {
+                await db.put(storeName, {
+                    word,
+                    context: "",
+                    status: "known",
+                    updatedAt: Date.now(),
+                });
+            }
+
+            console.log("first install ");
+        } else {
+            console.log(reason);
+        }
     });
 });
 
