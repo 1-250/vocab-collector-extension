@@ -1,7 +1,7 @@
 import { Fragment, render, h } from "vue";
 import { wordUtils } from "./words";
-import { waitForElement } from "./waitForElement";
-import Word from "./Word.vue";
+import { waitForElement } from "../../utils/waitForElement";
+import Word from "@/components/Word.vue";
 
 let intersectionObserver: IntersectionObserver | null = null;
 let mutationObserver: MutationObserver | null = null;
