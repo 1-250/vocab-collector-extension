@@ -1,6 +1,10 @@
 import { ContentScriptContext } from "wxt/utils/content-script-context";
 import { MatchPattern } from "wxt/utils/match-patterns";
 import { waitForElement } from "../../utils/waitForElement";
+import { createApp } from "vue";
+import { useVocabularyStore } from "../tedtalks.content/stores/useVocabulariesStore";
+import App from "@/components/App.vue";
+import { mountTranscript } from "./mountTranscript";
 
 const watchPattern = new MatchPattern("https://www.youtube.com/watch*");
 let mutationObserver: MutationObserver | null = null;
@@ -9,12 +13,38 @@ let mutationObserver: MutationObserver | null = null;
 export default defineContentScript({
     matches: ["https://www.youtube.com/watch?v=*"],
     main(ctx) {
-        // setup first time
-        mainWatch(ctx);
-        // then new url change will setup later
-        ctx.addEventListener(window, "wxt:locationchange", ({ newUrl }) => {
-            if (watchPattern.includes(newUrl)) mainWatch(ctx);
+        const ui = createIntegratedUi(ctx, {
+            position: "inline",
+            anchor: "body",
+            onMount: (container) => {
+                const vocabulariesStore = useVocabularyStore();
+                const app = createApp(App);
+
+                app.mount(container);
+
+                vocabulariesStore.init().then(async () => {
+                    console.log("database already");
+
+                    // setup first time
+                    mainWatch(ctx);
+                    // then new url change will setup later
+                    ctx.addEventListener(
+                        window,
+                        "wxt:locationchange",
+                        ({ newUrl }) => {
+                            if (watchPattern.includes(newUrl)) mainWatch(ctx);
+                        },
+                    );
+                });
+
+                return app;
+            },
+            onRemove: (app) => {
+                app?.unmount();
+            },
         });
+
+        ui.mount();
     },
 });
 
@@ -48,7 +78,7 @@ async function findLastPanelTranscript(): Promise<HTMLElement> {
     return element as HTMLElement;
 }
 
-async function mainWatch(ctx: ContentScriptContext): Promise<void> {
+async function mainWatch(ctx: ContentScriptContext) {
     // หา panel อันล่าสุดที่อาจจะเพิ่มเข้ามาเวลาไปกลับ page
     const panelElement = await findLastPanelTranscript();
 
@@ -63,62 +93,14 @@ async function mainWatch(ctx: ContentScriptContext): Promise<void> {
         const attributeVisibility =
             entityElement.getAttribute("visibility") || "";
         if (attributeVisibility.endsWith("EXPANDED")) {
-            console.log("The entity is opened: ", entity);
+            mountTranscript(panelElement);
+            console.log("The entity is opened: ");
         } else if (attributeVisibility.endsWith("HIDDEN")) {
-            console.log("The entity is closed: ", entity);
+            console.log("The entity is closed: ");
         }
-
-        console.log(entity);
     });
     mutationObserver.observe(panelElement, {
         attributes: true,
         attributeFilter: ["visibility"],
     });
-
-    return;
-
-    const videoId = new URL(window.location.href).searchParams.get("v");
-
-    console.log(videoId);
-
-    let selector =
-        "#primary-inner #below ytd-watch-metadata #description-inner div[slot='extra-content'] #button-container button[aria-label='Show transcript']";
-
-    const buttonElement = (await waitForElement(selector)) as HTMLElement;
-
-    const rootSelector =
-        "#secondary-inner #panels ytd-engagement-panel-section-list-renderer[visibility='ENGAGEMENT_PANEL_VISIBILITY_EXPANDED'][target-id='engagement-panel-searchable-transcript']";
-
-    // ตั้งเป็น property แทนจะได้ไม่ต้องส่ง event หลายรอบเวลาที่โหลด content ใหม่
-    buttonElement.onclick = async (event) => {
-        event.preventDefault();
-        // const transcriptContainer = (await waitForElement(
-        //     rootSelector,
-        // )) as HTMLElement;
-        const transcriptContainer = document.querySelector(rootSelector);
-
-        console.log(transcriptContainer);
-        if (transcriptContainer) {
-            try {
-                selector =
-                    "ytd-transcript-renderer ytd-transcript-search-panel-renderer ytd-transcript-segment-list-renderer #segments-container yt-formatted-string";
-
-                // const transcriptString = (await waitForElement(selector, {
-                //     multiple: true,
-                //     root: transcriptContainer,
-                // })) as NodeListOf<HTMLElement>;
-
-                const transcriptString = document.querySelectorAll(selector);
-
-                console.log(transcriptString);
-            } catch (error) {
-                console.info(error);
-            }
-
-            // process text
-            console.log("is open");
-        } else {
-            console.log("is close");
-        }
-    };
 }

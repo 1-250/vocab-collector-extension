@@ -134,6 +134,14 @@ async function onStatus(newStatus: Status) {
 </template>
 
 <style scoped>
+.widget *,
+.widget *::after,
+.widget *::before {
+    box-sizing: border-box;
+    color: white;
+    font-size: 1rem;
+}
+
 .widget {
     position: fixed;
     top: 20px;

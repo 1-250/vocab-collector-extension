@@ -1,5 +1,5 @@
 import { Fragment, render, h } from "vue";
-import { wordUtils } from "./words";
+import { wordUtils } from "../../utils/words";
 import { waitForElement } from "../../utils/waitForElement";
 import Word from "@/components/Word.vue";
 

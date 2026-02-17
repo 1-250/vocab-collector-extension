@@ -11,6 +11,10 @@ export default defineConfig({
     manifest: {
         name: "Vocab Learner Extension",
         description: "Learn English vocabulary from video in real context",
-        host_permissions: ["https://www.ted.com/talks/*"],
+        host_permissions: [
+            "https://www.ted.com/talks/*",
+            "https://dict.longdo.com/web-extension/popthai*",
+            "https://www.youtube.com/watch?v=*",
+        ],
     },
 });
