@@ -1,6 +1,12 @@
 import { browser } from "wxt/browser";
 import { shallowReactive, readonly } from "vue";
 import { Vocabulary } from "../types";
+import {
+    CREATE_VOCABULARY,
+    DELETE_VOCABULARY,
+    GET_ALL_VOCABULARY,
+    UPDATE_VOCABULARY,
+} from "../utils/actions";
 
 function sendMessage<T = any>(message: any): Promise<T> {
     return browser.runtime.sendMessage(message);
@@ -12,7 +18,7 @@ export function useVocabularyStore() {
     // เก็บ lowercase
     const init = async () => {
         const all = await sendMessage<Vocabulary[]>({
-            type: "vocabulary:getAll",
+            type: GET_ALL_VOCABULARY,
         });
 
         all.forEach((v) => {
@@ -21,7 +27,7 @@ export function useVocabularyStore() {
     };
 
     const create = async (vocabulary: Vocabulary) => {
-        await sendMessage({ type: "vocabulary:create", payload: vocabulary });
+        await sendMessage({ type: CREATE_VOCABULARY, payload: vocabulary });
 
         vocabulary.createdAt = Date.now();
         vocabulary.updatedAt = Date.now();
@@ -32,7 +38,7 @@ export function useVocabularyStore() {
         vocabulary.updatedAt = Date.now();
 
         const updated = await sendMessage<Vocabulary>({
-            type: "vocabulary:update",
+            type: UPDATE_VOCABULARY,
             word,
             payload: vocabulary,
         });
@@ -41,7 +47,7 @@ export function useVocabularyStore() {
     };
 
     const destroy = async (word: string) => {
-        await sendMessage({ type: "vocabulary:destroy", word });
+        await sendMessage({ type: DELETE_VOCABULARY, word });
 
         delete state[word];
     };

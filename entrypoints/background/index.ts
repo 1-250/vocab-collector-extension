@@ -1,6 +1,12 @@
 import { browser } from "wxt/browser";
 import { dbPromise, storeName } from "./db";
 import commonWords from "../../utils/mostCommonWords";
+import {
+    CREATE_VOCABULARY,
+    DELETE_VOCABULARY,
+    GET_ALL_VOCABULARY,
+    UPDATE_VOCABULARY,
+} from "../../utils/actions";
 
 export default defineBackground(() => {
     browser.runtime.onMessage.addListener((message, _, sendResponse) => {
@@ -33,15 +39,15 @@ async function handlerMessage(message: any) {
     const db = await dbPromise;
 
     switch (message.type) {
-        case "vocabulary:getAll":
+        case GET_ALL_VOCABULARY:
             return await db.getAll(storeName);
 
-        case "vocabulary:create": {
+        case CREATE_VOCABULARY: {
             await db.put(storeName, message.payload);
             return true;
         }
 
-        case "vocabulary:update": {
+        case UPDATE_VOCABULARY: {
             const existing = await db.get(storeName, message.word);
             if (!existing) return;
 
@@ -51,7 +57,7 @@ async function handlerMessage(message: any) {
             return updated;
         }
 
-        case "vocabulary:destroy": {
+        case DELETE_VOCABULARY: {
             const existing = await db.get(storeName, message.word);
             if (!existing) return;
 
