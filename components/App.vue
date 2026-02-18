@@ -149,7 +149,6 @@ async function onStatus(newStatus: Status) {
 .widget *::before {
     box-sizing: border-box;
     color: white;
-    font-size: 1rem;
 }
 
 .widget {

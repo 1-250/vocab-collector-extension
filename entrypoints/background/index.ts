@@ -1,6 +1,5 @@
 import { browser } from "wxt/browser";
 import { dbPromise, storeName } from "./db";
-import commonWords from "../../utils/mostCommonWords";
 import {
     CREATE_VOCABULARY,
     DELETE_VOCABULARY,
@@ -17,17 +16,6 @@ export default defineBackground(() => {
 
     browser.runtime.onInstalled.addListener(async ({ reason }) => {
         if (reason === "install") {
-            const db = await dbPromise;
-
-            for (const word of commonWords) {
-                await db.put(storeName, {
-                    word,
-                    context: "",
-                    status: "known",
-                    updatedAt: Date.now(),
-                });
-            }
-
             console.log("first install ");
         } else {
             console.log(reason);

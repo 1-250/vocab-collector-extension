@@ -56,9 +56,11 @@ span:hover {
     border-width: 1px;
 }
 
+/*
 span:not(:has([class])) {
     background: #2e5f99d9;
 }
+*/
 
 span.new {
     background: #4a3f0fd9;

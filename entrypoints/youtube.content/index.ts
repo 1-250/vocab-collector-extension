@@ -80,6 +80,8 @@ async function mainWatch(ctx: ContentScriptContext) {
     // หา panel อันล่าสุดที่อาจจะเพิ่มเข้ามาเวลาไปกลับ page
     const panelElement = await findLastPanelTranscript();
 
+    console.log(panelElement);
+
     // ป้องกันการ observe ซ้ำเวลา back-and-forth page
     if (mutationObserver) {
         mutationObserver.disconnect();
