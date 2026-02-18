@@ -48,58 +48,83 @@ export default defineContentScript({
     },
 });
 
-async function findLastPanelTranscript(): Promise<HTMLElement> {
-    const panelSelector =
-        "#secondary-inner #panels ytd-engagement-panel-section-list-renderer[visibility^='ENGAGEMENT_PANEL_VISIBILITY_'][target-id='engagement-panel-searchable-transcript']";
-
-    const panelsElement = (await waitForElement(panelSelector, {
-        multiple: true,
-    })) as NodeListOf<HTMLElement>;
-
-    const elements = Array.from(panelsElement);
-
-    // หาลำดับที่ติดลบเวลาที่ panel ถูกเพิ่มเข้ามาหรือแก้ไขจากอันเดิม
-    const getOrder = (e: HTMLElement) => {
-        const s = e.getAttribute("style");
-        if (s) return 0;
-        const m = s?.match(/(-?\d+)/);
-        return m ? Number(m[1]) : 0;
-    };
-
-    const minOrder = elements.reduce((a, e) => {
-        const o = getOrder(e);
-        return o < a ? o : a;
-    }, 0);
-
-    let element = elements.find((e) => getOrder(e) === minOrder);
-
-    return element as HTMLElement;
-}
-
 async function mainWatch(ctx: ContentScriptContext) {
-    // หา panel อันล่าสุดที่อาจจะเพิ่มเข้ามาเวลาไปกลับ page
-    const panelElement = await findLastPanelTranscript();
+    const v = new URL(window.location.href).searchParams.get("v");
 
-    console.log(panelElement);
+    console.log("watch: ", v);
+    // หา panel อันล่าสุดที่อาจจะเพิ่มเข้ามาเวลาไปกลับ page
+    // const panelElement = await findLastPanelTranscript();
+
+    let selector = "#columns > #secondary #panels";
+    let panelElement: HTMLElement;
+    try {
+        panelElement = await waitForElement<HTMLElement>(selector);
+    } catch (error) {
+        // เผื่ออยู่ในอีก column
+        selector = "#columns > #primary #panels";
+        panelElement = await waitForElement<HTMLElement>(selector, {
+            timeout: 5000,
+        });
+    }
 
     // ป้องกันการ observe ซ้ำเวลา back-and-forth page
     if (mutationObserver) {
         mutationObserver.disconnect();
     }
 
-    mutationObserver = new MutationObserver((entities) => {
-        const entity = entities.shift();
-        const entityElement = entity?.target as HTMLElement;
-        const attributeVisibility =
-            entityElement.getAttribute("visibility") || "";
-        if (attributeVisibility.endsWith("EXPANDED")) {
-            mountTranscript(panelElement);
-            console.log("The entity is opened: ");
-        } else if (attributeVisibility.endsWith("HIDDEN")) {
-            console.log("The entity is closed: ");
+    mutationObserver = new MutationObserver(async (entities) => {
+        for (const entity of entities) {
+            if (entity.type !== "attributes") continue;
+
+            const element = entity.target as HTMLElement;
+            const datasetProcessed = element.dataset.processed || "false";
+            const attributeVisibility = element.getAttribute("visibility");
+
+            // processing
+            if (
+                datasetProcessed === "true" &&
+                attributeVisibility?.endsWith("EXPANDED")
+            ) {
+                return;
+            }
+
+            const attributeTargetId = element.getAttribute("target-id");
+            const attributeStyle = element.getAttribute("style");
+
+            if (
+                attributeVisibility?.endsWith("EXPANDED") &&
+                attributeTargetId?.endsWith("transcript") &&
+                attributeStyle?.match(/order:\s+(-?\d+)/)
+            ) {
+                // ไม่ mount ซ้ำถ้า processed
+                if (datasetProcessed !== "true") {
+                    const selector =
+                        "#segments-container > ytd-transcript-segment-renderer > div > yt-formatted-string";
+
+                    try {
+                        const sentencesElement = await waitForElement<
+                            NodeListOf<HTMLElement>
+                        >(selector, {
+                            multiple: true,
+                            root: element,
+                            timeout: 30000,
+                        });
+                        mountTranscript(panelElement, sentencesElement);
+                        element.dataset.processed = "true";
+                    } catch (error) {
+                        // ส่งไป observe ถ้ามี transcript ค่อย setup
+                        console.info("ปิดเปิด transcript ใหม่: ", error);
+                        element.dataset.processed = "false";
+                    }
+                }
+                return true;
+            }
         }
     });
+
     mutationObserver.observe(panelElement, {
+        childList: true,
+        subtree: true,
         attributes: true,
         attributeFilter: ["visibility"],
     });

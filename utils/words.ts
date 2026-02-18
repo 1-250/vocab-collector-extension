@@ -6,7 +6,7 @@ export interface WordToken {
 export const wordUtils = {
     tokenize(text: string): WordToken[] {
         // Split by word boundaries while preserving punctuation
-        const pattern = /([a-zA-Z]+(?:'[a-zA-Z]+)?)|([^a-zA-Z]+)/g;
+        const pattern = /([a-zA-Z]+(?:['\-][a-zA-Z]+)?)|([^a-zA-Z]+)/g;
         const tokens: WordToken[] = [];
         let match;
 

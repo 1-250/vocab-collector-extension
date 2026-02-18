@@ -1,6 +1,5 @@
 import { Fragment, render, h } from "vue";
 import { wordUtils } from "../../utils/words";
-import { waitForElement } from "../../utils/waitForElement";
 import Word from "@/components/Word.vue";
 
 let intersectionObserver: IntersectionObserver | null = null;
@@ -60,40 +59,31 @@ function intersectionObserverHandler(entries: IntersectionObserverEntry[]) {
     }
 }
 
-export async function mountTranscript(panelElement: HTMLElement) {
-    const transcriptSelector =
-        "ytd-transcript-renderer ytd-transcript-search-panel-renderer ytd-transcript-segment-list-renderer ytd-transcript-segment-renderer yt-formatted-string";
+export async function mountTranscript(
+    panelElement: HTMLElement,
+    sentencesElement: NodeListOf<HTMLElement>,
+) {
+    if (intersectionObserver) {
+        intersectionObserver.disconnect();
+    }
 
-    try {
-        const sentencesElement = (await waitForElement(transcriptSelector, {
-            multiple: true,
+    intersectionObserver = new IntersectionObserver(
+        intersectionObserverHandler,
+        {
             root: panelElement,
-        })) as NodeListOf<HTMLElement>;
+            rootMargin: "150px 0px",
+            threshold: 0,
+        },
+    );
 
-        if (intersectionObserver) {
-            intersectionObserver.disconnect();
-        }
+    for (const sentence of sentencesElement) {
+        const text = sentence.textContent;
 
-        intersectionObserver = new IntersectionObserver(
-            intersectionObserverHandler,
-            {
-                root: panelElement,
-                rootMargin: "150px 0px",
-                threshold: 0,
-            },
-        );
+        sentencesCache.set(sentence, {
+            processed: false,
+            rawContent: text,
+        });
 
-        for (const sentence of sentencesElement) {
-            const text = sentence.textContent;
-
-            sentencesCache.set(sentence, {
-                processed: false,
-                rawContent: text,
-            });
-
-            intersectionObserver.observe(sentence);
-        }
-    } catch (error) {
-        console.info(error);
+        intersectionObserver.observe(sentence);
     }
 }

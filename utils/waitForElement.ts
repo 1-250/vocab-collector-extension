@@ -4,10 +4,11 @@ interface WaitForElementOptions {
     multiple?: boolean;
 }
 
-export function waitForElement(
+export function waitForElement<T>(
     selector: string,
     options: WaitForElementOptions = {},
-): Promise<Element | NodeListOf<Element>> {
+): Promise<T> {
+    // ): Promise< Element | NodeListOf<Element>> {
     return new Promise((resolve, reject) => {
         const {
             timeout = 10000,
@@ -42,7 +43,8 @@ export function waitForElement(
 
         const existing = findElement();
         if (isExisting(existing)) {
-            resolve(existing as Element | NodeListOf<Element>);
+            // resolve(existing as Element | NodeListOf<Element>);
+            resolve(existing as T);
             return;
         }
 
@@ -50,7 +52,8 @@ export function waitForElement(
             const found = findElement();
             if (isExisting(found)) {
                 cleanup();
-                resolve(found as Element | NodeListOf<Element>);
+                resolve(found as T);
+                // resolve(found as Element | NodeListOf<Element>);
             }
         });
 

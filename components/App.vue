@@ -144,11 +144,8 @@ async function onStatus(newStatus: Status) {
 </template>
 
 <style scoped>
-.widget *,
-.widget *::after,
-.widget *::before {
-    box-sizing: border-box;
-    color: white;
+.widget * {
+    color: #ffffff;
 }
 
 .widget {
@@ -162,6 +159,8 @@ async function onStatus(newStatus: Status) {
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.85);
     z-index: 999999;
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+    font-size: 16px;
 }
 
 .widget.closed {
@@ -170,7 +169,7 @@ async function onStatus(newStatus: Status) {
 
 i {
     font-style: italic;
-    font-size: 0.85rem;
+    font-size: 0.85em;
     color: #666666;
 }
 
@@ -183,7 +182,7 @@ header {
 }
 
 header h1 {
-    font-size: 1.25rem;
+    font-size: 1.25em;
     font-weight: 600;
     letter-spacing: 0.3px;
 }
@@ -228,9 +227,9 @@ textarea {
     background: #1a1a1a;
     border: 1px solid #333333;
     border-radius: 8px;
-    color: #ffffff;
     font-size: 14px;
     resize: vertical;
+    box-sizing: border-box;
 }
 
 textarea::placeholder {
