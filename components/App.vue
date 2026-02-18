@@ -89,6 +89,16 @@ async function onStatus(newStatus: Status) {
                     placeholder="Type a new meaning here" />
                 <p v-for="m in formStore.state.meanings">{{ m }}</p>
             </section>
+            <section v-if="formStore.state.word">
+                <h3>Dictionaries</h3>
+                <iframe
+                    :src="
+                        'https://dict.longdo.com/web-extension/popthai?theme=dark&sentence=' +
+                        encodeURIComponent(formStore.state.word)
+                    "
+                    frameborder="0"
+                    height="300" />
+            </section>
         </article>
         <footer>
             <button title="Delete" class="delete" @click="onDelete">
@@ -203,6 +213,14 @@ button {
 
 article {
     padding: 1rem 20px;
+}
+
+article > section {
+    margin-bottom: 0.75rem;
+}
+
+article > section:last-child {
+    margin-bottom: 0;
 }
 
 textarea {
