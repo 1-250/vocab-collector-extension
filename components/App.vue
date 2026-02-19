@@ -4,6 +4,8 @@ import DeleteIcon from "./DeleteIcon.vue";
 import { Status } from "../types";
 import { useFormStore } from "../stores/useFormStore";
 import { useVocabularyStore } from "../stores/useVocabulariesStore";
+import Iframe from "./Iframe.vue";
+import Section from "./Section.vue";
 
 const formStore = useFormStore();
 const vocabulariesStore = useVocabularyStore();
@@ -89,16 +91,17 @@ async function onStatus(newStatus: Status) {
                     placeholder="Type a new meaning here" />
                 <p v-for="m in formStore.state.meanings">{{ m }}</p>
             </section>
-            <section v-if="formStore.state.word">
-                <h3>Dictionaries</h3>
-                <iframe
+            <Section
+                v-if="formStore.state.word"
+                title="Dictionaries"
+                #default="{ showing }">
+                <Iframe
+                    v-if="showing"
                     :src="
                         'https://dict.longdo.com/web-extension/popthai?theme=dark&sentence=' +
                         encodeURIComponent(formStore.state.word)
-                    "
-                    frameborder="0"
-                    height="300" />
-            </section>
+                    " />
+            </Section>
         </article>
         <footer>
             <button title="Delete" class="delete" @click="onDelete">
@@ -278,6 +281,10 @@ footer .delete:hover {
     color: #ff6666;
     background: #4a2222;
     border-color: #882222;
+}
+
+footer .delete:hover svg {
+    fill: #ff6666;
 }
 
 footer .known.active {
