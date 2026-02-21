@@ -1,38 +1,45 @@
 import { ref, reactive, readonly } from "vue";
+import { Vocabulary } from "./vocabularies";
 
-interface Form {
-    word: string;
-    context: string;
-    status?: string;
-    meanings?: string[];
-}
+type Form = Partial<Vocabulary>;
 
-const state = reactive<Form>({} as Form);
-const isClosed = ref<boolean>(true);
+const state = reactive<Form>({});
+const closed = ref(false);
 
 export function useFormStore() {
-    const updateForm = (form: Form) => {
-        state.word = form.word;
-        state.context = form.context;
-        state.status = form.status;
-        state.meanings = form.meanings;
-        isClosed.value = false;
-    };
-
-    const patchForm = (form: Partial<Form>) => {
+    const update = (form: Form) => {
         Object.assign(state, { ...state, ...form });
     };
 
-    const clearForm = () => {
-        Object.assign(state, {} as Form);
-        isClosed.value = true;
+    const clear = () => {
+        Object.assign(state, {
+            id: undefined,
+            term: undefined,
+            meanings: undefined,
+            sourceText: undefined,
+            status: undefined,
+            tags: undefined,
+            sourceId: undefined,
+            createdAt: undefined,
+            updatedAt: undefined,
+        } as Form);
+    };
+
+    const close = () => {
+        clear();
+        closed.value = true;
+    };
+
+    const open = () => {
+        closed.value = false;
     };
 
     return {
-        state: readonly(state),
-        isClosed,
-        updateForm,
-        patchForm,
-        clearForm,
+        form: readonly(state),
+        closed,
+        update,
+        clear,
+        close,
+        open,
     };
 }
