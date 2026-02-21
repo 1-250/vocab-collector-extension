@@ -1,20 +1,30 @@
 import { createApp } from "vue";
 import App from "@/components/App.vue";
-import { useVocabularyStore } from "../../stores/useVocabulariesStore";
-import { lazyComponentRenderer } from "./lazyComponentRenderer";
+import { mainWatch } from "./watch";
+
+const watchPattern = new MatchPattern("https://www.ted.com/talks/*");
 
 export default defineContentScript({
     matches: ["https://www.ted.com/talks/*"],
-    main() {
-        const vocabulariesStore = useVocabularyStore();
-        const mountContainer = document.createElement("div");
-        const app = createApp(App);
+    main(ctx) {
+        const ui = createIntegratedUi(ctx, {
+            position: "inline",
+            anchor: "body",
+            onMount: (container) => {
+                const app = createApp(App);
+                app.mount(container);
 
-        document.body.appendChild(mountContainer);
-        app.mount(mountContainer);
+                return app;
+            },
+            onRemove: (app) => app?.unmount(),
+        });
 
-        vocabulariesStore.init().then(async () => {
-            lazyComponentRenderer();
+        ui.mount();
+
+        mainWatch();
+
+        ctx.addEventListener(window, "wxt:locationchange", ({ newUrl }) => {
+            if (watchPattern.includes(newUrl)) mainWatch();
         });
     },
 });

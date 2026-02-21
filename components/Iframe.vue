@@ -30,7 +30,9 @@ function onError() {
 <template>
     <div class="iframe-container">
         <div v-if="loading" class="iframe-loading">
-            <slot name="loading">Loading iframe...</slot>
+            <slot name="loading">
+                <div class="iframe-placeholder">Loading iframe...</div>
+            </slot>
         </div>
 
         <iframe
@@ -55,6 +57,11 @@ function onError() {
     inset: 0;
     align-items: center;
     justify-items: center;
+}
+
+.iframe-placeholder {
+    width: 100%;
+    text-align: center;
 }
 
 .iframe {

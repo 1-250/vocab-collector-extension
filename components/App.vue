@@ -1,83 +1,140 @@
 <script setup lang="ts">
 import CloseIcon from "./CloseIcon.vue";
 import DeleteIcon from "./DeleteIcon.vue";
-import { Status } from "../types";
-import { useFormStore } from "../stores/useFormStore";
-import { useVocabularyStore } from "../stores/useVocabulariesStore";
+import { useFormStore } from "@/stores/useFormStore";
+import {
+    CreateVocabularyDto,
+    LearningStatus,
+    UpdateVocabularyDto,
+    useVocabulariesStore,
+} from "@/stores/vocabularies";
 import Iframe from "./Iframe.vue";
 import Section from "./Section.vue";
+import { useSourcesStore } from "@/stores/sources";
+import StatusButton from "./StatusButton.vue";
+import Meaning from "./Meaning.vue";
 
 const formStore = useFormStore();
-const vocabulariesStore = useVocabularyStore();
+const vocabulariesStore = useVocabulariesStore();
+const sourcesStore = useSourcesStore();
 
-const meaning = ref("");
+const meaning = ref<string>("");
+const status = ref<LearningStatus | undefined>();
+const dto = shallowReactive<UpdateVocabularyDto>({});
 
-async function onMeaning() {
-    const text = meaning.value.trim();
-    if (!text) return;
+onMounted(async () => {
+    await vocabulariesStore.findAll();
+    console.log("initialize vocabularies database");
+});
 
-    let meanings = [];
+watch(
+    () => formStore.form.term,
+    async (newTerm, oldTerm) => {
+        if (!newTerm && newTerm == oldTerm) return;
+        console.log("click term: ", newTerm);
 
-    const word = formStore.state.word;
-    const existing = vocabulariesStore.getByWord(word);
-    if (existing) {
-        if (existing.meanings) {
-            meanings = [...existing.meanings, text];
+        const data = vocabulariesStore.getByTerm(newTerm as string);
+        if (data) {
+            console.log("found term in database: ", newTerm);
+            Object.assign(dto, { ...data });
         } else {
-            meanings = [text];
+            console.log("clear dto");
+            Object.assign(dto, {
+                id: undefined,
+                term: formStore.form.term,
+                meanings: undefined,
+                sourceText: formStore.form.sourceText,
+                tags: undefined,
+                status: undefined,
+                sourceId: undefined,
+                createdAt: undefined,
+                updatedAt: undefined,
+            } as UpdateVocabularyDto);
         }
-        await vocabulariesStore.update(word, { meanings });
-    } else {
-        meanings = [text];
-        await vocabulariesStore.create({
-            word: word,
-            context: formStore.state.context,
-            meanings,
-        });
+
+        meaning.value = "";
+    },
+);
+
+watch(
+    () => [dto.meanings, dto.status],
+    async (newValue) => {
+        // skip clear
+        if (newValue[0] === undefined && newValue[1] === undefined) return;
+
+        console.log("change values", newValue);
+
+        await submit();
+    },
+);
+
+async function getId(): Promise<number> {
+    if (dto.id) return dto.id;
+
+    if (!dto.sourceId) {
+        const meta = getSourceMetadata();
+        let data = await sourcesStore.findByUrl(meta.url);
+        if (!data) {
+            data = await sourcesStore.create(meta);
+        }
+
+        console.log("source data", data);
+        dto.sourceId = data.id;
     }
 
-    formStore.patchForm({ meanings });
+    if (!dto.id) {
+        const createDto: CreateVocabularyDto = {
+            term: formStore.form.term as string,
+            sourceText: formStore.form.sourceText as string,
+            sourceId: dto.id as number,
+        };
+
+        const data = await vocabulariesStore.create(createDto);
+        dto.id = data.id;
+    }
+
+    return dto.id as number;
+}
+
+async function submit() {
+    const id = await getId();
+    await vocabulariesStore.update(id, dto);
+}
+
+async function meaningHandler() {
+    const value = meaning.value;
+    if (!value) return;
+
+    const items = Array.from(new Set([...(dto.meanings || []), value]));
+    dto.meanings = items;
 
     meaning.value = "";
 }
 
-async function onDelete() {
-    const word = formStore.state.word;
-    if (vocabulariesStore.getByWord(word)) {
-        await vocabulariesStore.destroy(word);
-        formStore.clearForm();
-    }
+function deleteMeaningHandler(value: string) {
+    const items = dto.meanings?.filter((m) => m !== value);
+    dto.meanings = items;
 }
 
-async function onStatus(newStatus: Status) {
-    if (!Object.values(Status).includes(newStatus)) return;
-
-    const word = formStore.state.word;
-    const existing = vocabulariesStore.getByWord(word);
-    if (existing) {
-        await vocabulariesStore.update(word, { status: newStatus });
-    } else {
-        await vocabulariesStore.create({
-            word: word,
-            context: formStore.state.context,
-            status: newStatus,
-        });
-    }
-
-    formStore.patchForm({ status: newStatus });
+async function deleteHandler() {
+    if (!dto.id) return;
+    await vocabulariesStore.remove(dto.id);
 }
 </script>
 
 <template>
-    <div class="widget" :class="{ closed: formStore.isClosed.value }">
+    <div class="widget" :class="{ closed: formStore.closed.value }">
+        <!-- test debug -->
+        <pre>{{ dto }}</pre>
+
         <header>
             <div>
-                <h1>{{ formStore.state.word }}</h1>
+                <h1>{{ dto.term }}</h1>
                 <span>
-                    <i>“{{ formStore.state.context }}”</i>
+                    <i>“{{ dto.sourceText }}”</i>
                 </span>
             </div>
-            <button class="close" @click="formStore.clearForm">
+            <button class="close" @click="formStore.close">
                 <CloseIcon />
             </button>
         </header>
@@ -85,72 +142,36 @@ async function onStatus(newStatus: Status) {
             <section>
                 <h3>Saved Meaning</h3>
                 <textarea
-                    v-model="meaning"
-                    @keyup.enter="onMeaning"
+                    v-model.trim="meaning"
+                    @keyup.enter="meaningHandler"
                     rows="1"
                     placeholder="Type a new meaning here" />
-                <p v-for="m in formStore.state.meanings">{{ m }}</p>
+                <Meaning
+                    :meanings="dto.meanings"
+                    @onDelete="deleteMeaningHandler($event)" />
             </section>
             <Section
-                v-if="formStore.state.word"
+                v-if="dto.term"
                 title="Dictionaries"
                 #default="{ showing }">
                 <Iframe
                     v-if="showing"
                     :src="
                         'https://dict.longdo.com/web-extension/popthai?theme=dark&sentence=' +
-                        encodeURIComponent(formStore.state.word)
+                        encodeURIComponent(dto.term)
                     " />
             </Section>
         </article>
         <footer>
-            <button title="Delete" class="delete" @click="onDelete">
+            <button title="Delete" class="delete" @click="deleteHandler">
                 <DeleteIcon />
             </button>
-            <button
-                title="New"
-                @click="onStatus(Status.NEW)"
-                class="new"
-                :class="{ active: formStore.state.status === 'new' }">
-                ✨
-            </button>
-            <button
-                title="Recognized"
-                @click="onStatus(Status.RECOGNIZED)"
-                class="recognized"
-                :class="{ active: formStore.state.status === 'recognized' }">
-                🤔
-            </button>
-            <button
-                title="Familiar"
-                @click="onStatus(Status.FAMILIAR)"
-                class="familiar"
-                :class="{ active: formStore.state.status === 'familiar' }">
-                👍
-            </button>
-            <button
-                title="Learned"
-                @click="onStatus(Status.LEARNED)"
-                class="learned"
-                :class="{ active: formStore.state.status === 'learned' }">
-                💪
-            </button>
-            <button
-                title="Known"
-                @click="onStatus(Status.KNOWN)"
-                class="known"
-                :class="{ active: formStore.state.status === 'known' }">
-                🌟
-            </button>
+            <StatusButton v-model="dto.status" />
         </footer>
     </div>
 </template>
 
 <style scoped>
-.widget * {
-    color: #ffffff;
-}
-
 .widget {
     position: fixed;
     top: 20px;
@@ -261,22 +282,6 @@ footer {
     justify-content: space-between;
 }
 
-footer button {
-    border: 1px solid #333333;
-    border-radius: 999999px;
-    padding: 10px;
-}
-
-footer button.active {
-    background: #2a2a2a;
-    border-color: #444444;
-}
-
-footer button:hover {
-    background: #2a2a2a;
-    border-color: #444444;
-}
-
 footer .delete:hover {
     color: #ff6666;
     background: #4a2222;
@@ -287,15 +292,12 @@ footer .delete:hover svg {
     fill: #ff6666;
 }
 
-footer .known.active {
-    color: #4ade80;
-    background: #1a3a2a;
-    border-color: #2a6a4a;
+.meaning {
+    background: #1a1a1a;
+    padding: 4px 12px;
+    border-radius: 4px;
 }
-
-footer .known:hover {
-    color: #4ade80;
-    background: #1a3a2a;
-    border-color: #2a6a4a;
+.meaning:hover {
+    border: 1px solid #2c2c2c;
 }
 </style>

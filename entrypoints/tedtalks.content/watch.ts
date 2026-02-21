@@ -1,6 +1,6 @@
 import { Fragment, render, h } from "vue";
-import { wordUtils } from "../../utils/words";
-import { waitForElement } from "../../utils/waitForElement";
+import { wordUtils } from "@/utils/words";
+import { waitForElement } from "@/utils/waitForElement";
 import Word from "@/components/Word.vue";
 
 let intersectionObserver: IntersectionObserver | null = null;
@@ -8,7 +8,7 @@ let mutationObserver: MutationObserver | null = null;
 
 const paragraphsCache = new WeakMap<
     Element,
-    { children: NodeListOf<Element>; processed: boolean }
+    { children: NodeListOf<HTMLElement>; processed: boolean }
 >();
 
 function onParagraphVisible(element: HTMLElement) {
@@ -20,6 +20,7 @@ function onParagraphVisible(element: HTMLElement) {
         const text = sentence.textContent || "";
         const tokens = wordUtils.tokenize(text);
 
+        sentence.dataset.text = text;
         sentence.innerHTML = "";
 
         const vNode = h(
@@ -48,9 +49,9 @@ function onParagraphHidden(element: HTMLElement) {
 
     const sentencesContainer = existing.children;
     for (const sentence of sentencesContainer) {
-        const parent = sentence.parentElement;
-        const text = parent?.ariaLabel;
         render(null, sentence);
+
+        const text = sentence.dataset.text;
         sentence.textContent = text as string;
     }
 
@@ -86,8 +87,8 @@ function processText(paragraphsContainer: NodeListOf<Element>) {
 
     for (const paragraph of paragraphsContainer) {
         const sentencesContainer = paragraph.querySelectorAll(
-            ".inline > .text-textPrimary-onLight",
-        );
+            ".text-textPrimary-onLight",
+        ) as NodeListOf<HTMLElement>;
 
         paragraphsCache.set(paragraph, {
             children: sentencesContainer,
@@ -98,7 +99,7 @@ function processText(paragraphsContainer: NodeListOf<Element>) {
     }
 }
 
-export async function lazyComponentRenderer() {
+export async function mainWatch() {
     let selector = "aside.w-full section.lg\\:h-auto > div.w-full";
     const viewport = (await waitForElement(selector)) as Element;
 
@@ -108,6 +109,7 @@ export async function lazyComponentRenderer() {
         const paragraphsContainer = (await waitForElement(selector, {
             multiple: true,
             root: viewport as Element,
+            timeout: 3000,
         })) as NodeListOf<Element>;
 
         processText(paragraphsContainer);

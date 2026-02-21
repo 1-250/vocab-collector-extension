@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { useFormStore } from "../stores/useFormStore";
-import { useVocabularyStore } from "../stores/useVocabulariesStore";
-import { wordUtils } from "../utils/words";
+import { useFormStore } from "@/stores/useFormStore";
+import { useVocabulariesStore } from "@/stores/vocabularies";
+import { wordUtils } from "@/utils/words";
 
-const { word, context } = defineProps(["word", "context"]);
+const { word, context } = defineProps<{ word: string; context: string }>();
 
-const vocabulariesStore = useVocabularyStore();
+const vocabulariesStore = useVocabulariesStore();
 const formStore = useFormStore();
 
 const statusClass = computed(() => {
-    const status = vocabulariesStore.getStatusByWord(
+    const status = vocabulariesStore.getStatusByTerm(
         wordUtils.normalizeWord(word),
     );
     if (status) {
@@ -20,18 +20,14 @@ const statusClass = computed(() => {
 });
 
 function onClick() {
+    formStore.clear();
+
     const normalizeWord = wordUtils.normalizeWord(word);
-    const wordData = vocabulariesStore.getByWord(normalizeWord);
+    const normalizeContent = context.replace(/\n/g, " ");
 
-    let data = { word: normalizeWord, context };
-    if (wordData) {
-        data = {
-            ...data,
-            ...wordData,
-        };
-    }
+    formStore.update({ term: normalizeWord, sourceText: normalizeContent });
 
-    formStore.updateForm(data);
+    formStore.open();
 }
 </script>
 
