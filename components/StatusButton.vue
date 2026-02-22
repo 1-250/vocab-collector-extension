@@ -8,6 +8,7 @@ import {
 const props = defineProps<{ modelValue: LearningStatus | undefined }>();
 const emit = defineEmits<{
     (e: "update:modelValue", value: LearningStatus): void;
+    (e: "onStatus"): void;
 }>();
 
 const buttons = Object.values(LearningStatus).map((key) => {
@@ -18,12 +19,17 @@ const buttons = Object.values(LearningStatus).map((key) => {
         emoji: LEARNING_STATUS_EMOJI[status],
     };
 });
+
+function clickHandler(status: LearningStatus) {
+    emit("update:modelValue", status);
+    emit("onStatus");
+}
 </script>
 
 <template>
     <button
         v-for="button in buttons"
-        @click="emit('update:modelValue', button.status)"
+        @click="clickHandler(button.status)"
         :key="button.status"
         :title="button.label"
         :class="[button.status, { active: modelValue === button.status }]">

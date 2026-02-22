@@ -4,6 +4,7 @@ import DeleteIcon from "./DeleteIcon.vue";
 import { useFormStore } from "@/stores/useFormStore";
 import {
     CreateVocabularyDto,
+    LearningStatus,
     UpdateVocabularyDto,
     useVocabulariesStore,
 } from "@/stores/vocabularies";
@@ -47,16 +48,16 @@ watch(
     },
 );
 
-watch(
-    () => [dto.meanings, dto.status],
-    async (newValue) => {
-        // skip clear
-        if (newValue[0] === undefined && newValue[1] === undefined) return;
+// watch(
+//     () => [dto.meanings, dto.status],
+//     async (newValue) => {
+//         // skip clear
+//         if (newValue[0] === undefined && newValue[1] === undefined) return;
 
-        console.log("send the submit to database");
-        await submit();
-    },
-);
+//         console.log("send the submit to database");
+//         await submit();
+//     },
+// );
 
 async function getId(): Promise<number> {
     if (dto.id) return dto.id;
@@ -101,7 +102,13 @@ async function meaningHandler() {
 
     dto.meanings = items;
 
+    await submit();
+
     meaning.value = "";
+}
+
+async function statusHandler() {
+    await submit();
 }
 
 function deleteMeaningHandler(value: string) {
@@ -161,7 +168,7 @@ async function deleteHandler() {
             <button title="Delete" class="delete" @click="deleteHandler">
                 <DeleteIcon />
             </button>
-            <StatusButton v-model="dto.status" />
+            <StatusButton v-model="dto.status" @onStatus="statusHandler" />
         </footer>
     </div>
 </template>
