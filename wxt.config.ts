@@ -16,4 +16,16 @@ export default defineConfig({
             "https://www.youtube.com/watch?v=*",
         ],
     },
+    hooks: {
+        "build:manifestGenerated": (wxt, manifest) => {
+            manifest.content_scripts ??= [];
+            manifest.content_scripts.push({
+                css: ["content-scripts/global.css"],
+                matches: [
+                    "https://www.ted.com/talks/*",
+                    "https://www.youtube.com/watch?v=*",
+                ],
+            });
+        },
+    },
 });

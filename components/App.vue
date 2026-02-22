@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import CloseIcon from "./CloseIcon.vue";
-import DeleteIcon from "./DeleteIcon.vue";
+import CloseIcon from "./icons/CloseIcon.vue";
+import DeleteIcon from "./icons/DeleteIcon.vue";
 import { useFormStore } from "@/stores/useFormStore";
 import {
     CreateVocabularyDto,
-    LearningStatus,
     UpdateVocabularyDto,
     useVocabulariesStore,
 } from "@/stores/vocabularies";
@@ -47,17 +46,6 @@ watch(
         }
     },
 );
-
-// watch(
-//     () => [dto.meanings, dto.status],
-//     async (newValue) => {
-//         // skip clear
-//         if (newValue[0] === undefined && newValue[1] === undefined) return;
-
-//         console.log("send the submit to database");
-//         await submit();
-//     },
-// );
 
 async function getId(): Promise<number> {
     if (dto.id) return dto.id;
@@ -111,10 +99,12 @@ async function statusHandler() {
     await submit();
 }
 
-function deleteMeaningHandler(value: string) {
+async function deleteMeaningHandler(value: string) {
     const items = dto.meanings?.filter((m) => m !== value);
 
     dto.meanings = items;
+
+    await submit();
 }
 
 async function deleteHandler() {
@@ -216,6 +206,8 @@ header h1 {
 button {
     appearance: none;
     background: transparent;
+    font: inherit;
+    color: inherit;
     border: 0;
     display: flex;
     place-content: center;
@@ -253,6 +245,8 @@ textarea {
     background: #1a1a1a;
     border: 1px solid #333333;
     border-radius: 8px;
+    font: inherit;
+    color: inherit;
     font-size: 14px;
     resize: vertical;
     box-sizing: border-box;
@@ -282,6 +276,11 @@ footer {
     grid-template-rows: 45px;
     grid-gap: min(1px, 1rem);
     justify-content: space-between;
+}
+
+footer .delete {
+    border: 1px solid #333333;
+    border-radius: 999999px;
 }
 
 footer .delete:hover {

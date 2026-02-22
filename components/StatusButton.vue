@@ -42,6 +42,8 @@ button {
     border: 1px solid #333333;
     border-radius: 999999px;
     padding: 10px;
+    background: none;
+    cursor: pointer;
 }
 
 button.active {

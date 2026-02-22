@@ -28,6 +28,14 @@ const showing = ref(false);
 </template>
 
 <style scoped>
+button {
+    appearance: none;
+    background: none;
+    border: 0;
+    color: inherit;
+    font: inherit;
+}
+
 .section {
     display: grid;
     grid-template-rows: 0fr;

@@ -1,0 +1,43 @@
+/* This file will load all match content script */
+
+.vocabulary-term {
+    border-style: solid;
+}
+
+.vocabulary-term[class] {
+    padding: 0 2px;
+    border-radius: 2px;
+}
+
+.vocabulary-term:hover {
+    border-style: solid;
+    border-width: 1px;
+}
+
+/*
+new word
+.vocabulary-term:not(:has([class])) {
+    background: #2e5f99d9;
+}
+*/
+
+.vocabulary-term.new {
+    background: #4a3f0fd9;
+}
+
+.vocabulary-term.recognized {
+    background: #4a3f0fb3;
+}
+
+.vocabulary-term.familiar {
+    background: #4a3f0f8c;
+}
+
+.vocabulary-term.learned {
+    text-decoration: underline dotted;
+    background: none;
+}
+
+.vocabulary-term.known {
+    background: none;
+}

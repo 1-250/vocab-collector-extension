@@ -24,6 +24,9 @@ async function handlerMessage(message: any) {
         case SourceAction.FIND_ALL:
             return (await db.getAll(sourcesStoreName)) as Source[];
 
+        case SourceAction.FIND_ONE:
+            return (await db.get(sourcesStoreName, message.payload)) as Source;
+
         case SourceAction.FIND_BY_URL: {
             const existing = (await db.getFromIndex(
                 sourcesStoreName,

@@ -2,16 +2,21 @@ import { createApp } from "vue";
 import App from "@/components/App.vue";
 import { mainWatch } from "./watch";
 
-// const watchPattern = new MatchPattern("https://www.ted.com/talks/*");
+import "~/assets/base.css";
 
 export default defineContentScript({
     matches: ["https://www.ted.com/talks/*"],
-    main(ctx) {
-        const ui = createIntegratedUi(ctx, {
+    cssInjectionMode: "ui",
+    async main(ctx) {
+        const ui = await createShadowRootUi(ctx, {
+            name: "vocab-db",
             position: "inline",
             anchor: "body",
+            inheritStyles: false,
+            isolateEvents: true,
             onMount: (container) => {
                 const app = createApp(App);
+
                 app.mount(container);
 
                 return app;
