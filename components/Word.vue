@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useFormStore } from "@/stores/useFormStore";
-import { useVocabulariesStore } from "@/stores/vocabularies";
+import { LearningStatus, useVocabulariesStore } from "@/stores/vocabularies";
 import { wordUtils } from "@/utils/words";
 
 const { word, context } = defineProps<{ word: string; context: string }>();
@@ -8,31 +8,42 @@ const { word, context } = defineProps<{ word: string; context: string }>();
 const vocabulariesStore = useVocabulariesStore();
 const formStore = useFormStore();
 
-const statusClass = computed(() => {
-    const status = vocabulariesStore.getStatusByTerm(
-        wordUtils.normalizeWord(word),
-    );
-    if (status) {
-        return { [status]: true };
-    }
+const normalizeWord = wordUtils.normalizeWord(word);
+const status = ref<LearningStatus | null>(null);
 
-    return {};
+onMounted(() => {
+    // set the class status at the first time
+    status.value = vocabulariesStore.getStatusByTerm(normalizeWord);
 });
 
+watch(
+    () => formStore.form.status,
+    (newStatus) => {
+        if (!newStatus || formStore.form.term !== normalizeWord) return;
+        // we focus the word, will update it
+        status.value = formStore.form.status as LearningStatus;
+    },
+);
+
 function onClick() {
-    formStore.clear();
-
-    const normalizeWord = wordUtils.normalizeWord(word);
+    // "we focus same word, we will nothing"
     const normalizeContent = context.replace(/\n/g, " ");
+    if (
+        formStore.form.term === normalizeWord &&
+        formStore.form.sourceText == normalizeContent
+    ) {
+        return;
+    }
 
-    formStore.update({ term: normalizeWord, sourceText: normalizeContent });
-
-    formStore.open();
+    formStore.updateAndOpen({
+        term: normalizeWord,
+        sourceText: normalizeContent,
+    });
 }
 </script>
 
 <template>
-    <span @click="onClick" :class="statusClass">
+    <span @click="onClick" :class="status">
         {{ word }}
     </span>
 </template>

@@ -2,7 +2,7 @@ import { createApp } from "vue";
 import App from "@/components/App.vue";
 import { mainWatch } from "./watch";
 
-const watchPattern = new MatchPattern("https://www.ted.com/talks/*");
+// const watchPattern = new MatchPattern("https://www.ted.com/talks/*");
 
 export default defineContentScript({
     matches: ["https://www.ted.com/talks/*"],
@@ -22,9 +22,5 @@ export default defineContentScript({
         ui.mount();
 
         mainWatch();
-
-        ctx.addEventListener(window, "wxt:locationchange", ({ newUrl }) => {
-            if (watchPattern.includes(newUrl)) mainWatch();
-        });
     },
 });

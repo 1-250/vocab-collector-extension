@@ -8,7 +8,9 @@ export function useVocabulariesStore() {
         return await vocabulariesService.create(dto);
     };
 
-    const findAll = async () => await vocabulariesService.findAll();
+    const findAll = async () => {
+        return await vocabulariesService.findAll();
+    };
 
     const update = async (id: number, dto: UpdateVocabularyDto) => {
         return await vocabulariesService.update(id, dto);

@@ -4,7 +4,6 @@ import DeleteIcon from "./DeleteIcon.vue";
 import { useFormStore } from "@/stores/useFormStore";
 import {
     CreateVocabularyDto,
-    LearningStatus,
     UpdateVocabularyDto,
     useVocabulariesStore,
 } from "@/stores/vocabularies";
@@ -14,13 +13,11 @@ import { useSourcesStore } from "@/stores/sources";
 import StatusButton from "./StatusButton.vue";
 import Meaning from "./Meaning.vue";
 
-const formStore = useFormStore();
+const { form: dto, ...formStore } = useFormStore();
 const vocabulariesStore = useVocabulariesStore();
 const sourcesStore = useSourcesStore();
 
 const meaning = ref<string>("");
-const status = ref<LearningStatus | undefined>();
-const dto = shallowReactive<UpdateVocabularyDto>({});
 
 onMounted(async () => {
     await vocabulariesStore.findAll();
@@ -28,31 +25,25 @@ onMounted(async () => {
 });
 
 watch(
-    () => formStore.form.term,
-    async (newTerm, oldTerm) => {
-        if (!newTerm && newTerm == oldTerm) return;
-        console.log("click term: ", newTerm);
+    () => [dto.term, dto.sourceText],
+    (newValue) => {
+        if (!newValue) return;
 
-        const data = vocabulariesStore.getByTerm(newTerm as string);
+        console.log("select new word: ", newValue);
+
+        const data = vocabulariesStore.getByTerm(dto.term as string);
         if (data) {
-            console.log("found term in database: ", newTerm);
-            Object.assign(dto, { ...data });
-        } else {
-            console.log("clear dto");
-            Object.assign(dto, {
-                id: undefined,
-                term: formStore.form.term,
-                meanings: undefined,
-                sourceText: formStore.form.sourceText,
-                tags: undefined,
-                status: undefined,
-                sourceId: undefined,
-                createdAt: undefined,
-                updatedAt: undefined,
-            } as UpdateVocabularyDto);
-        }
+            let item: Record<string, any>;
+            item = data;
 
-        meaning.value = "";
+            // update แค่ส่วนที่มี
+            delete item["term"];
+            delete item["sourceText"];
+
+            formStore.update(item);
+        } else {
+            formStore.reset();
+        }
     },
 );
 
@@ -62,8 +53,7 @@ watch(
         // skip clear
         if (newValue[0] === undefined && newValue[1] === undefined) return;
 
-        console.log("change values", newValue);
-
+        console.log("send the submit to database");
         await submit();
     },
 );
@@ -79,17 +69,19 @@ async function getId(): Promise<number> {
         }
 
         console.log("source data", data);
+
         dto.sourceId = data.id;
     }
 
     if (!dto.id) {
         const createDto: CreateVocabularyDto = {
-            term: formStore.form.term as string,
-            sourceText: formStore.form.sourceText as string,
+            term: dto.term as string,
+            sourceText: dto.sourceText as string,
             sourceId: dto.id as number,
         };
 
         const data = await vocabulariesStore.create(createDto);
+
         dto.id = data.id;
     }
 
@@ -98,7 +90,7 @@ async function getId(): Promise<number> {
 
 async function submit() {
     const id = await getId();
-    await vocabulariesStore.update(id, dto);
+    await vocabulariesStore.update(id, dto as UpdateVocabularyDto);
 }
 
 async function meaningHandler() {
@@ -106,6 +98,7 @@ async function meaningHandler() {
     if (!value) return;
 
     const items = Array.from(new Set([...(dto.meanings || []), value]));
+
     dto.meanings = items;
 
     meaning.value = "";
@@ -113,19 +106,21 @@ async function meaningHandler() {
 
 function deleteMeaningHandler(value: string) {
     const items = dto.meanings?.filter((m) => m !== value);
+
     dto.meanings = items;
 }
 
 async function deleteHandler() {
     if (!dto.id) return;
     await vocabulariesStore.remove(dto.id);
+    formStore.clear();
 }
 </script>
 
 <template>
     <div class="widget" :class="{ closed: formStore.closed.value }">
         <!-- test debug -->
-        <pre>{{ dto }}</pre>
+        <!-- <pre>{{ dto }}</pre> -->
 
         <header>
             <div>
