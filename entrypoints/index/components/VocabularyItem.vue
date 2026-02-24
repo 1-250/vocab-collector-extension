@@ -1,14 +1,23 @@
 <script setup lang="ts">
 import StatusButton from "@/components/StatusButton.vue";
+import { useFormStore } from "@/stores/useFormStore";
 import { Vocabulary } from "@/stores/vocabularies";
 
 const props = defineProps<{ vocabulary: Vocabulary }>();
 const status = ref(props.vocabulary.status);
+
+const formStore = useFormStore();
+
+function handlerClick(term: string, sourceText: string) {
+    formStore.updateAndOpen({ term, sourceText });
+}
 </script>
 
 <template>
     <li>
-        <div class="vocabulary-item">
+        <div
+            class="vocabulary-item"
+            @click="handlerClick(vocabulary.term, vocabulary.sourceText)">
             <div class="vocabulary-info">
                 <span class="vocabulary-title">{{ vocabulary.term }}</span>
                 <span class="vocabulary-source-text">

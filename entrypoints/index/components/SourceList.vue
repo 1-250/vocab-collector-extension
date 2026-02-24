@@ -87,7 +87,7 @@ function handlerDot(page: number) {
             </button>
         </div>
         <!-- info -->
-        <div class="slider-dots">
+        <div class="slider-dots" v-show="current > 0">
             <button
                 class="dot"
                 v-for="i in pages"
