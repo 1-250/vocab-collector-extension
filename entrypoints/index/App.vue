@@ -4,6 +4,8 @@ import { useSourcesStore, Source } from "@/stores/sources";
 import VocabularyItem from "./components/VocabularyItem.vue";
 import SearchIcon from "@/components/icons/SearchIcon.vue";
 import DatabaseIcon from "@/components/icons/DatabaseIcon.vue";
+import AppPanel from "@/components/App.vue";
+import SourceList from "./components/SourceList.vue";
 
 const vocabulariesStore = useVocabulariesStore();
 const sourcesStore = useSourcesStore();
@@ -59,75 +61,93 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div class="container">
-        <main class="card">
-            <!-- Input -->
-            <div class="input-wrap">
-                <span class="input-icon">
-                    <SearchIcon />
-                </span>
-                <input
-                    v-model="search"
-                    type="text"
-                    id="searchInput"
-                    ref="search-input"
-                    @keydown.esc="searchInput?.blur()"
-                    placeholder="I’m looking for…"
-                    autocomplete="off" />
-                <div class="input-kbd">
-                    <span class="kbd">⌘</span>
-                    <span class="kbd">F</span>
+    <div class="app-container">
+        <div class="source-container">
+            <SourceList :sources />
+        </div>
+        <div class="vocabulary-container">
+            <header class="container-header">
+                <!-- Input -->
+                <div class="input-wrap">
+                    <span class="input-icon">
+                        <SearchIcon />
+                    </span>
+                    <input
+                        v-model="search"
+                        type="text"
+                        id="searchInput"
+                        ref="search-input"
+                        @keydown.esc="searchInput?.blur()"
+                        placeholder="I’m looking for…"
+                        autocomplete="off" />
+                    <div class="input-kbd">
+                        <span class="kbd">⌘</span>
+                        <span class="kbd">F</span>
+                    </div>
                 </div>
-            </div>
 
-            <!-- Table header -->
-            <div class="table-head" id="tableHead">
-                <span>Title</span>
-                <span>Status</span>
-            </div>
+                <!-- Table header -->
+                <div class="table-head" id="tableHead">
+                    <span>Title</span>
+                    <span>Status</span>
+                </div>
+            </header>
 
-            <!-- Vocabulary -->
-            <ul class="vocabulary-list" id="vocabularyList" role="list">
-                <template v-for="vocabulary in filteredVocabularies">
-                    <VocabularyItem :vocabulary />
-                </template>
-            </ul>
+            <main class="container-content card">
+                <!-- Vocabulary -->
+                <ul class="vocabulary-list" id="vocabularyList" role="list">
+                    <template v-for="vocabulary in filteredVocabularies">
+                        <VocabularyItem :vocabulary />
+                    </template>
+                </ul>
 
-            <!-- Empty state -->
-            <div
-                class="empty"
-                id="emptyState"
-                role="status"
-                aria-live="polite"
-                v-show="filteredVocabularies.length === 0">
-                <DatabaseIcon />
-                <p>No vocabulary yet</p>
-                <small>Add new words to start building your database</small>
-            </div>
-        </main>
+                <!-- Empty state -->
+                <div
+                    class="empty"
+                    id="emptyState"
+                    role="status"
+                    aria-live="polite"
+                    v-show="filteredVocabularies.length === 0">
+                    <DatabaseIcon />
+                    <p>No vocabulary yet</p>
+                    <small>Add new words to start building your database</small>
+                </div>
+            </main>
+        </div>
     </div>
+    <AppPanel />
 </template>
 
 <style>
-.container {
-    background: var(--bg);
-    color: var(--fg);
-    font-family: "Geist", sans-serif;
-    min-height: 100vh;
+.app-container {
     display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 24px;
+    flex-direction: column;
+    gap: 1rem;
+    width: 100%;
+    max-width: 680px;
 }
 
-.card {
+.vocabulary-container {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    background: #0a0a0a;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+}
+
+.container-content {
+    overflow-y: auto;
+}
+
+/* .card {
     background: #0a0a0a;
     border: 1px solid var(--border);
     border-radius: 16px;
     width: 100%;
     max-width: 680px;
     padding: 28px;
-}
+} */
 
 /* Search / Add input */
 .input-wrap {
@@ -214,6 +234,7 @@ onBeforeUnmount(() => {
 /* Table rows */
 .vocabulary-list {
     list-style: none;
+    padding-left: 0;
 }
 
 .favicon {

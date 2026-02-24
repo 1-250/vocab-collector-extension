@@ -1,5 +1,6 @@
 export function getSourceMetadata() {
     const doc = document.head;
+    const domain = window.location.hostname;
 
     const getUrl = () => {
         let url = doc
@@ -10,6 +11,10 @@ export function getSourceMetadata() {
     };
 
     const getTitle = () => {
+        if (domain.includes("youtube")) {
+            return document.title.replace("- YouTube", "").trim();
+        }
+
         let elem = doc.querySelector("meta[property='og:title']");
         if (!elem) {
             elem = doc.querySelector("meta[name='title']");
@@ -21,6 +26,13 @@ export function getSourceMetadata() {
     };
 
     const getImage = () => {
+        if (domain.includes("youtube")) {
+            const v = new URL(window.location.href).searchParams
+                .get("v")
+                ?.trim();
+            return `https://i.ytimg.com/vi/${v}/maxresdefault.jpg`;
+        }
+
         const elem = doc.querySelector("meta[property='og:image']");
         const text = elem?.getAttribute("content");
         if (text) return text;
@@ -57,7 +69,6 @@ export function getSourceMetadata() {
         return new URL("/favicon.ico", base).href;
     };
 
-    const domain = window.location.hostname;
     const url = getUrl();
     const title = getTitle();
     const image = getImage();
